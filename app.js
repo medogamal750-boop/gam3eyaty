@@ -1504,6 +1504,12 @@ function renderMemberPortfolio() {
   const formattedDate = `${today.getDate()} ${arabicMonths[today.getMonth()]} ${today.getFullYear()}`;
   document.getElementById("official-statement-date").textContent = formattedDate;
 
+  // تعبئة بيانات ترويسة الطباعة الرسمية
+  const printDateEl = document.getElementById("print-statement-date");
+  if (printDateEl) printDateEl.textContent = formattedDate;
+  const printCodeEl = document.getElementById("print-statement-code");
+  if (printCodeEl) printCodeEl.textContent = `#MEM-${member.code || member.pin}`;
+
   const logoutBtn = document.getElementById("btn-member-logout");
   if (logoutBtn) {
     if (appState.currentManager || appState.isAdminAuthenticated) {
@@ -1562,17 +1568,70 @@ function renderMemberPortfolio() {
   });
 
   const curCurrency = appData.currency || "ر.س";
-  // تحديث الإحصائيات الشاملة
+  // تحديث إجمالي المدفوع والمتبقي
   document.getElementById("member-stat-all-paid").textContent = `${totalAllPaid.toLocaleString()} ${curCurrency}`;
   document.getElementById("member-stat-all-remaining").textContent = `${totalAllRemaining.toLocaleString()} ${curCurrency}`;
-  document.getElementById("member-stat-gam-count").textContent = memberGamEntries.length;
+
+  // حساب الموقف المالي لشهر اليوم الحالي للمشترك عبر جميع جمعياته
+  let curMonthDueAmount = 0;
+  let curMonthPaidCount = 0;
+  let curMonthPayoutCount = 0;
+  let curMonthPayoutTotal = 0;
+  const curArabicMonthName = arabicMonths[today.getMonth()];
+
+  memberGamEntries.forEach(entry => {
+    const gam = entry.gam;
+    const m = entry.memberRecord;
+    const subIdx = entry.subIndex;
+    const myShare = entry.myShare;
+    const curMonthKey = getSmartCurrentMonthKey(gam);
+    const curStatuses = m.payments[curMonthKey] || ["unpaid"];
+    const st = curStatuses[subIdx] || "unpaid";
+
+    if (st === "unpaid") {
+      curMonthDueAmount += myShare;
+    } else if (st === "paid") {
+      curMonthPaidCount++;
+    } else if (st === "payout") {
+      curMonthPayoutCount++;
+      curMonthPayoutTotal += entry.payoutAmount;
+    }
+  });
+
+  // تحديث بطاقة موقف الشهر الحالي (بدون كلام حشو)
+  const monthCard = document.getElementById("member-stat-current-month-card");
+  const monthTitle = document.getElementById("member-stat-current-month-title");
+  const monthVal = document.getElementById("member-stat-current-month-val");
+  const monthIcon = document.getElementById("member-stat-current-icon");
+
+  if (monthTitle) monthTitle.textContent = `موقف شهر (${curArabicMonthName})`;
+
+  if (monthVal) {
+    if (curMonthDueAmount > 0) {
+      monthVal.innerHTML = `<span style="color: #f43f5e; font-weight: 800;">⚠️ مطلوب: ${curMonthDueAmount.toLocaleString()} ${curCurrency}</span>`;
+      if (monthCard) monthCard.className = "stat-card rose";
+      if (monthIcon) { monthIcon.className = "stat-icon rose"; monthIcon.textContent = "⚠️"; }
+    } else if (curMonthPayoutCount > 0) {
+      monthVal.innerHTML = `<span style="color: #10b981; font-weight: 800;">🎁 شهر قبضك (+${curMonthPayoutTotal.toLocaleString()} ${curCurrency})</span>`;
+      if (monthCard) monthCard.className = "stat-card emerald";
+      if (monthIcon) { monthIcon.className = "stat-icon green"; monthIcon.textContent = "🎁"; }
+    } else if (curMonthPaidCount > 0) {
+      monthVal.innerHTML = `<span style="color: #10b981; font-weight: 800;">✅ مسدد بالكامل</span>`;
+      if (monthCard) monthCard.className = "stat-card emerald";
+      if (monthIcon) { monthIcon.className = "stat-icon green"; monthIcon.textContent = "✅"; }
+    } else {
+      monthVal.innerHTML = `<span style="color: #38bdf8; font-weight: 800;">✅ لا توجد مطالبات</span>`;
+      if (monthCard) monthCard.className = "stat-card blue";
+      if (monthIcon) { monthIcon.className = "stat-icon blue"; monthIcon.textContent = "📅"; }
+    }
+  }
 
   // بناء كروت الجمعيات الخاصة بالعضو
   const container = document.getElementById("member-gam3eyat-container");
   container.innerHTML = "";
 
   if (memberGamEntries.length === 0) {
-    container.innerHTML = `<div style="text-align: center; padding: 2.5rem; background: white; border-radius: 14px; font-weight: 700; color: var(--text-muted);">لا توجد جمعيات مسجلة لهذا المشترك حالياً.</div>`;
+    container.innerHTML = `<div style="text-align: center; padding: 2.5rem; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 14px; font-weight: 700; color: var(--text-muted);">لا توجد جمعيات مسجلة لهذا المشترك حالياً.</div>`;
     return;
   }
 
@@ -1592,10 +1651,10 @@ function renderMemberPortfolio() {
     const curSt = curStatuses[subIdx] || "unpaid";
 
     let curBadge = "";
-    if (curSt === "payout") curBadge = `<span style="color: #b45309; font-weight: 800;"><span class="badge-icon">🎁</span> شهر قبضك</span>`;
-    else if (curSt === "paid") curBadge = `<span style="color: #047857; font-weight: 800;"><span class="badge-icon">✅</span> تم السداد</span>`;
-    else if (curSt === "future") curBadge = `<span style="color: #64748b; font-weight: 800;"><span class="badge-icon">⏳</span> لم تستحق بعد</span>`;
-    else curBadge = `<span style="color: #b91c1c; font-weight: 800;"><span class="badge-icon">❌</span> متأخر</span>`;
+    if (curSt === "payout") curBadge = `<span class="badge-cur payout">🎁 شهر القبض</span>`;
+    else if (curSt === "paid") curBadge = `<span class="badge-cur paid">✅ تم السداد</span>`;
+    else if (curSt === "future") curBadge = `<span class="badge-cur future">⏳ لم يستحق بعد</span>`;
+    else curBadge = `<span class="badge-cur unpaid">❌ مطلوب سداده</span>`;
 
     const card = document.createElement("div");
     card.className = "member-gam-card";
@@ -1613,14 +1672,14 @@ function renderMemberPortfolio() {
         badge = `<span class="status-badge payout"><span class="badge-icon">🎁</span><span class="badge-text">شهر القبض</span></span>`;
         note = `استلام مبلغ ${entry.payoutAmount.toLocaleString()} ${curCurrency}`;
       } else if (st === "paid") {
-        badge = `<span class="status-badge paid"><span class="badge-icon">✅</span><span class="badge-text">تم الدفع</span></span>`;
-        note = "مسدد";
+        badge = `<span class="status-badge paid"><span class="badge-icon">✅</span><span class="badge-text">مسدد</span></span>`;
+        note = "تم الدفع";
       } else if (st === "future") {
-        badge = `<span class="status-badge future"><span class="badge-icon">⏳</span><span class="badge-text">لم تستحق</span></span>`;
-        note = "قسط قادم";
+        badge = `<span class="status-badge future"><span class="badge-icon">⏳</span><span class="badge-text">قادم</span></span>`;
+        note = "لم يحن بعد";
       } else {
-        badge = `<span class="status-badge unpaid"><span class="badge-icon">❌</span><span class="badge-text">متأخر</span></span>`;
-        note = "قسط مطلوب";
+        badge = `<span class="status-badge unpaid"><span class="badge-icon">❌</span><span class="badge-text">مطلوب</span></span>`;
+        note = "قسط مستحق";
       }
 
       monthsRowsHtml += `
@@ -1628,29 +1687,34 @@ function renderMemberPortfolio() {
           <td><strong>${mo.name}</strong></td>
           <td><strong>${myShare.toLocaleString()} ${curCurrency}</strong></td>
           <td>${badge}</td>
-          <td style="font-size: 0.85rem; color: #64748b;">${note}</td>
+          <td class="col-note">${note}</td>
         </tr>
       `;
     });
 
     card.innerHTML = `
       <div class="member-gam-header">
-        <div>
-          <h3 style="font-size: 1.3rem; color: var(--primary); font-weight: 800;">${gam.name}</h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.25rem;">
-            الدور رقم (<strong>${m.turn}</strong>) • موعد استلام الجمعية: <strong>${payoutName}</strong>
-          </p>
-          ${entry.partnerName ? `<span class="co-member-badge">🤝 شريك مع (${entry.partnerName}) بنصف سهم</span>` : '<span class="co-member-badge" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">🌟 سهم كامل</span>'}
+        <div class="gam-info-col">
+          <div class="gam-title-row">
+            <h3 class="gam-card-name">${gam.name}</h3>
+            ${entry.partnerName ? `<span class="share-tag partner">🤝 نصف سهم (مع ${entry.partnerName})</span>` : '<span class="share-tag full">🌟 سهم كامل</span>'}
+          </div>
+          <div class="gam-turn-meta">
+            <span>الدور رقم: <strong>(${m.turn})</strong></span>
+            <span>•</span>
+            <span>موعد الاستلام: <strong>${payoutName}</strong></span>
+          </div>
         </div>
-        <div class="member-payout-highlight">
-          <div class="highlight-label">نصيب استلامك</div>
-          <div class="highlight-date">${entry.payoutAmount.toLocaleString()} ${curCurrency}</div>
+        <div class="gam-payout-pill">
+          <span class="payout-pill-label">مبلغ القبض:</span>
+          <span class="payout-pill-val">${entry.payoutAmount.toLocaleString()} ${curCurrency}</span>
         </div>
       </div>
 
+      <!-- ملخص الأرقام السريع لهذه الجمعية -->
       <div class="member-stats-row">
         <div class="member-stat-box success">
-          <div class="box-title">ما دفعته في هذه الجمعية</div>
+          <div class="box-title">المدفوع بهذه الجمعية</div>
           <div class="box-num">${entry.gamPaid.toLocaleString()} ${curCurrency}</div>
         </div>
         <div class="member-stat-box danger">
@@ -1663,9 +1727,10 @@ function renderMemberPortfolio() {
         </div>
       </div>
 
+      <!-- مؤشر التقدم -->
       <div class="progress-container">
         <div class="progress-label-row">
-          <span>نسبة استكمال أقساط هذه الجمعية:</span>
+          <span>نسبة إنجاز أقساط الجمعية:</span>
           <span>${progressPercent}%</span>
         </div>
         <div class="progress-bar-bg">
@@ -1673,16 +1738,17 @@ function renderMemberPortfolio() {
         </div>
       </div>
 
-      <h4 style="font-size: 1rem; margin-bottom: 0.6rem; color: var(--primary); font-weight: 700;">
-        📋 جدول أقساطك التفصيلي:
-      </h4>
-      <div class="table-container" style="box-shadow: none; margin-bottom: 0;">
-        <table class="gam-table">
+      <!-- جدول الأقساط -->
+      <div class="member-schedule-header">
+        <h4>📋 جدول الأقساط والمواعيد</h4>
+      </div>
+      <div class="table-container member-table-wrap">
+        <table class="gam-table member-statement-table">
           <thead>
             <tr>
               <th>الشهر</th>
               <th>قيمة القسط</th>
-              <th>الموقف</th>
+              <th>الحالة</th>
               <th>ملاحظات</th>
             </tr>
           </thead>

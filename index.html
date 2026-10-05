@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4.0">
+  <link rel="stylesheet" href="style.css?v=4.1">
 </head>
 <body>
 
@@ -589,16 +589,32 @@
       <!-- حالة 2: كشف حساب المشترك الموحد (بعد تسجيل الدخول) -->
       <div id="member-dashboard-section" class="member-unified-portfolio" style="display: none;">
         
-        <!-- كارت كشف الحساب الرسمي المعتمد الذي يظهر بوضوح في الشاشة والطباعة -->
+        <!-- ترويسة الطباعة الرسمية المعتمدة (تظهر فقط في الطباعة وتختفي تماماً في الشاشة) -->
+        <div class="official-print-header">
+          <div class="print-header-brand">
+            <div class="print-brand-badge">🏛️</div>
+            <div>
+              <h1 class="print-org-name">نظام إدارة الجمعيات المالية</h1>
+              <div class="print-doc-type">كشف حساب مالي رسمي معتمد ومطابقة أرصدة</div>
+            </div>
+          </div>
+          <div class="print-header-meta">
+            <div class="print-verified-stamp">✓ كشف معتمد ورسمي</div>
+            <div class="print-meta-row"><strong>تاريخ الإصدار:</strong> <span id="print-statement-date">--</span></div>
+            <div class="print-meta-row"><strong>كود العضو:</strong> <span id="print-statement-code">--</span></div>
+          </div>
+        </div>
+
+        <!-- كارت كشف الحساب الرسمي المعتمد الذي يظهر بوضوح في الشاشة -->
         <div class="official-statement-banner">
           <div class="statement-top-row">
             <div>
-              <div style="font-size: 0.85rem; color: #94a3b8; font-weight: 600;">نظام الجمعيات المالية المعتمد</div>
-              <h2 style="font-size: 1.5rem; color: #ffffff; font-weight: 800; margin-top: 0.2rem;">
-                📜 كشف حساب مالي موحد للمشترك
+              <div style="font-size: 0.82rem; color: #94a3b8; font-weight: 700;">نظام الجمعيات المالية المعتمد</div>
+              <h2 style="font-size: 1.45rem; color: #ffffff; font-weight: 800; margin-top: 0.2rem;">
+                📜 كشف الحساب المالي للمشترك
               </h2>
             </div>
-            <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
               <span class="statement-badge">
                 ✅ كشف رسمي معتمد
               </span>
@@ -616,33 +632,32 @@
 
           <!-- بيانات المشترك الأساسية -->
           <div class="statement-member-details">
-            <div>
-              <div class="detail-item-title">اسم المشترك المعني</div>
+            <div class="member-detail-box">
+              <div class="detail-item-title">اسم المشترك</div>
               <div class="detail-item-value" id="official-statement-name">--</div>
             </div>
-            <div>
-              <div class="detail-item-title">رقم الجوال المسجل</div>
+            <div class="member-detail-box">
+              <div class="detail-item-title">رقم الجوال</div>
               <div class="detail-item-value" id="official-statement-phone" style="direction: ltr; text-align: right;">--</div>
             </div>
-            <div>
-              <div class="detail-item-title">رقم كود المشترك</div>
+            <div class="member-detail-box">
+              <div class="detail-item-title">كود المشترك</div>
               <div class="detail-item-value" id="official-statement-code">--</div>
             </div>
-            <div>
-              <div class="detail-item-title">تاريخ إصدار الكشف</div>
+            <div class="member-detail-box">
+              <div class="detail-item-title">تاريخ التحديث</div>
               <div class="detail-item-value" id="official-statement-date">--</div>
             </div>
           </div>
         </div>
 
-        <!-- إحصائيات عامة للمشترك عبر كل الجمعيات -->
-        <div class="stats-grid" style="margin-bottom: 1.5rem;">
+        <!-- إحصائيات سريعة ومباشرة للمشترك عبر كل الجمعيات -->
+        <div class="stats-grid member-quick-stats" style="margin-bottom: 1.5rem;">
           <div class="stat-card emerald">
             <div class="stat-icon green">💵</div>
             <div class="stat-info">
-              <h3>إجمالي ما دفعته (كل الجمعيات)</h3>
+              <h3>إجمالي ما دفعته</h3>
               <div class="stat-value" id="member-stat-all-paid">0 ر.س</div>
-              <div class="stat-subtitle">مدفوعات مسددة بالفعل</div>
             </div>
           </div>
 
@@ -651,16 +666,14 @@
             <div class="stat-info">
               <h3>إجمالي المتبقي عليك</h3>
               <div class="stat-value" id="member-stat-all-remaining">0 ر.س</div>
-              <div class="stat-subtitle">التزامات حتى نهاية المدد</div>
             </div>
           </div>
 
-          <div class="stat-card blue">
-            <div class="stat-icon blue">📁</div>
+          <div class="stat-card blue" id="member-stat-current-month-card">
+            <div class="stat-icon blue" id="member-stat-current-icon">📅</div>
             <div class="stat-info">
-              <h3>الجمعيات المشارك بها</h3>
-              <div class="stat-value" id="member-stat-gam-count">0</div>
-              <div class="stat-subtitle">جمعيات نشطة حالياً</div>
+              <h3 id="member-stat-current-month-title">موقف الشهر الحالي</h3>
+              <div class="stat-value" id="member-stat-current-month-val" style="font-size: 1.35rem;">--</div>
             </div>
           </div>
         </div>
@@ -668,6 +681,24 @@
         <!-- حاوية كروت الجمعيات الخاصة بهذا العضو -->
         <div id="member-gam3eyat-container">
           <!-- يتم ملؤها ديناميكياً بكروت الجمعيات -->
+        </div>
+
+        <!-- تذييل الطباعة الرسمي المعتمد (يظهر فقط في الطباعة) -->
+        <div class="official-print-footer">
+          <div class="print-footer-notice">
+            <span>📌</span>
+            <span>ملاحظة: هذا الكشف صادر آلياً من نظام إدارة الجمعيات المالية ويعد وثيقة رسمية معتمدة لمطابقة الحسابات والالتزامات المالية بين الإدارة والمشترك حتى تاريخه.</span>
+          </div>
+          <div class="print-signatures-grid">
+            <div class="print-sig-col">
+              <div class="print-sig-label">اعتماد وتوقيع إدارة الجمعية</div>
+              <div class="print-sig-space">التوقيع / الختم: .......................................</div>
+            </div>
+            <div class="print-sig-col">
+              <div class="print-sig-label">توقيع واعتراف المشترك بالرصيد</div>
+              <div class="print-sig-space">التوقيع: .......................................</div>
+            </div>
+          </div>
         </div>
 
       </div>
@@ -1535,7 +1566,7 @@
   <script src="firebase-service.js"></script>
 
   <!-- ملفات بيانات ونظام التشغيل -->
-  <script src="data.js?v=4.0"></script>
-  <script src="app.js?v=4.0"></script>
+  <script src="data.js?v=4.1"></script>
+  <script src="app.js?v=4.1"></script>
 </body>
 </html>
