@@ -7,7 +7,7 @@
  * 4. تصميم مالي أنيق وتفاعلي يدعم الأسهم المشتركة وإعادة ترتيب الأدوار.
  */
 
-const STORAGE_KEY = "gam3eyat_app_data_v3_2";
+const STORAGE_KEY = "gam3eyat_app_data_v3_3";
 
 let appState = {
   currentGamId: "gam1",
@@ -65,7 +65,7 @@ function loadData() {
 
   // تنظيف المفاتيح السابقة القديمة لضمان عدم بقاء أي بيانات غير محدثة
   try {
-    const oldKeys = ["gam3eyat_app_data", "gam3eyat_app_data_v2", "gam3eyat_app_data_v2_5", "gam3eyat_app_data_v3"];
+    const oldKeys = ["gam3eyat_app_data", "gam3eyat_app_data_v2", "gam3eyat_app_data_v2_5", "gam3eyat_app_data_v3", "gam3eyat_app_data_v3_2"];
     oldKeys.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
 
@@ -79,7 +79,7 @@ function loadData() {
   }
 
   // فحص ذكي للترقية التلقائية: إذا كانت البيانات غير موجودة أو قديمة أو تفتقر للمشتركين الـ 19 المعتمدين
-  const targetVersion = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+  const targetVersion = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.3";
   const needsInitialData = !data || 
     !data.gam3eyat || 
     !Array.isArray(data.gam3eyat) || 
@@ -256,13 +256,37 @@ document.addEventListener("DOMContentLoaded", async () => {
       const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
       if (publicSnap.exists) {
         const cData = publicSnap.data();
-        if (cData && Array.isArray(cData.gam3eyat) && cData.gam3eyat.length > 0) {
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const isCloudValid = cData &&
+                             Array.isArray(cData.gam3eyat) &&
+                             cData.gam3eyat.length > 0 &&
+                             cData.dataVersion === targetVer &&
+                             Array.isArray(cData.registeredMembers) &&
+                             cData.registeredMembers.length >= 15;
+
+        if (isCloudValid) {
           setAppData(cData);
           if (appData.gam3eyat && appData.gam3eyat[0]) {
             appState.currentGamId = appData.gam3eyat[0].id;
             appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
           }
+        } else {
+          console.warn("⚠️ تم اكتشاف بيانات سحابية عامة قديمة، جاري تحديث السحابة تلقائياً بالنسخة المعتمدة بجميع المشتركين...");
+          try {
+            const freshPayload = JSON.parse(JSON.stringify(INITIAL_DATA));
+            freshPayload.lastUpdated = firebase.firestore.FieldValue.serverTimestamp();
+            await firebaseDb.collection("public_data").doc("active_statement").set(freshPayload, { merge: true });
+          } catch(syncErr) {
+            console.warn("تعذر كتابة البيانات المحدثة في السحابة العامة:", syncErr);
+          }
         }
+      } else {
+        // إنشاء المستند السحابي العام فوراً بالنسخة المعتمدة
+        try {
+          const freshPayload = JSON.parse(JSON.stringify(INITIAL_DATA));
+          freshPayload.lastUpdated = firebase.firestore.FieldValue.serverTimestamp();
+          await firebaseDb.collection("public_data").doc("active_statement").set(freshPayload, { merge: true });
+        } catch(initErr) {}
       }
     } catch (e) {
       console.warn("Public cloud data fetch notice:", e);
@@ -1213,13 +1237,20 @@ async function handleMemberLogin(identifierInput, pinInput) {
     }
   }
 
-  // 2. جلب أحدث بيانات الجمعيات العامة من السحابة لضمان التحديث اللحظي
+  // 2. جلب أحدث بيانات الجمعيات العامة من السحابة لضمان التحديث اللحظي (فقط إذا كانت النسخة معتمدة ومطابقة)
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured() && typeof firebaseDb !== "undefined") {
     try {
       const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
       if (publicSnap.exists) {
         const cloudData = publicSnap.data();
-        if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const isCloudValid = cloudData && 
+                             Array.isArray(cloudData.gam3eyat) && 
+                             cloudData.gam3eyat.length > 0 &&
+                             cloudData.dataVersion === targetVer &&
+                             Array.isArray(cloudData.registeredMembers) &&
+                             cloudData.registeredMembers.length >= 15;
+        if (isCloudValid) {
           appData = cloudData;
         }
       }
@@ -3961,7 +3992,15 @@ function setupManagerCloudLifecycle() {
       // جلب بيانات المدير من السحابة أو التخزين المحلي
       try {
         const cloudData = await FirebaseService.getManagerData(managerUser.uid);
-        if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const isCloudValid = cloudData &&
+                             Array.isArray(cloudData.gam3eyat) &&
+                             cloudData.gam3eyat.length > 0 &&
+                             cloudData.dataVersion === targetVer &&
+                             Array.isArray(cloudData.registeredMembers) &&
+                             cloudData.registeredMembers.length >= 15;
+
+        if (isCloudValid) {
           setAppData(cloudData);
           if (appData.gam3eyat.length > 0) {
             appState.currentGamId = appData.gam3eyat[0].id;
@@ -3971,8 +4010,10 @@ function setupManagerCloudLifecycle() {
             appState.currentMonthKey = "";
           }
         } else {
-          // إذا كانت بيانات السحابة فارغة، نحمي البيانات الحقيقية الحالية ونرفعها فوراً للسحابة لملء الحساب
-          const currentRealData = (appData && Array.isArray(appData.gam3eyat) && appData.gam3eyat.length > 0) ? appData : loadData();
+          // إذا كانت بيانات حساب المدير في السحابة قديمة أو تفتقر لبيانات المشتركين الـ 19 المعتمدة:
+          // نقوم تلقائياً بترقية بياناته وحفظ النسخة المعتمدة الشاملة في حسابه السحابي وفي السحابة العامة
+          console.log("🔄 جاري ترقية وتحديث بيانات حساب المدير السحابي بالنسخة المعتمدة بجميع المشتركين...");
+          const currentRealData = JSON.parse(JSON.stringify(INITIAL_DATA));
           setAppData(currentRealData);
           if (managerUser && managerUser.uid) {
             await FirebaseService.saveManagerData(managerUser.uid, currentRealData);
