@@ -3239,10 +3239,15 @@ function attachEventListeners() {
   if (formMgrProfile) {
     formMgrProfile.onsubmit = async (e) => {
       e.preventDefault();
-      const name = (document.getElementById("mgr-profile-name").value || "").trim();
-      const email = (document.getElementById("mgr-profile-email").value || "").trim();
-      const phone = (document.getElementById("mgr-profile-phone").value || "").trim();
-      const pass = (document.getElementById("mgr-profile-password").value || "").trim();
+      const nameEl = document.getElementById("mgr-profile-name");
+      const emailEl = document.getElementById("mgr-profile-email");
+      const phoneEl = document.getElementById("mgr-profile-phone");
+      const passEl = document.getElementById("mgr-profile-password");
+
+      const name = (nameEl ? nameEl.value : "").trim();
+      const email = (emailEl ? emailEl.value : "").trim();
+      const phone = (phoneEl ? phoneEl.value : (appState.currentManager ? appState.currentManager.phone || "" : "")).trim();
+      const pass = (passEl ? passEl.value : "").trim();
       const submitBtn = formMgrProfile.querySelector('button[type="submit"]');
       const origText = submitBtn ? submitBtn.textContent : "";
 
@@ -3319,30 +3324,6 @@ function attachEventListeners() {
     };
   }
 
-  // زر إرسال رابط استعادة كلمة المرور للإيميل
-  const btnSendProfileResetEmail = document.getElementById("btn-send-pass-reset-from-profile");
-  if (btnSendProfileResetEmail) {
-    btnSendProfileResetEmail.onclick = async () => {
-      const emailInput = document.getElementById("mgr-profile-email");
-      const email = emailInput ? emailInput.value.trim() : "";
-      if (!email || !email.includes("@")) {
-        alert("يُرجى التأكد من كتابة بريدك الإلكتروني أولاً.");
-        return;
-      }
-      if (confirm(`هل ترغب في إرسال رابط استعادة كلمة المرور إلى البريد: (${email})؟`)) {
-        try {
-          btnSendProfileResetEmail.textContent = "⏳ جاري الإرسال...";
-          await FirebaseService.sendPasswordResetEmail(email);
-          alert(`تم إرسال رابط تعيين كلمة المرور إلى بريدك (${email}) بنجاح! تفقد صندوق الوارد أو البريد غير الهام (Spam).`);
-          showToast("تم إرسال رابط استعادة كلمة المرور ✉️");
-        } catch(err) {
-          alert("تعذر إرسال الرابط: " + (err.message || "حدث خطأ"));
-        } finally {
-          btnSendProfileResetEmail.textContent = "إرسال رابط استعادة للإيميل ✉️";
-        }
-      }
-    };
-  }
 
   // زر تسجيل الخروج من حساب المدير
   const btnMgrLogout = document.getElementById("btn-manager-logout");
