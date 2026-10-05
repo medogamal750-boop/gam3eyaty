@@ -743,16 +743,19 @@ function updateView() {
     if (gamTabsContainer) gamTabsContainer.style.display = "flex";
 
     if (roleBadge) {
-      roleBadge.style.display = "inline-flex";
-      roleBadge.className = "role-badge role-admin";
-      roleBadge.innerHTML = "🛡️ وضع المدير";
+      roleBadge.style.display = "none";
     }
     if (toggleBtn) {
       toggleBtn.style.display = "inline-flex";
       toggleBtn.innerHTML = "👥 الانتقال لبوابة المشترك";
     }
-    if (settingsBtn) settingsBtn.style.display = "inline-flex";
-    if (cloudSyncBtn) cloudSyncBtn.style.display = "inline-flex";
+    if (settingsBtn) {
+      settingsBtn.style.display = "inline-flex";
+      settingsBtn.innerHTML = "⚙️ لوحة التحكم";
+    }
+    if (cloudSyncBtn) {
+      cloudSyncBtn.style.display = "none";
+    }
 
     renderGamTabs();
     renderAdminDashboard();
@@ -804,28 +807,32 @@ function renderAdminDashboard() {
 
   if (!gam) {
     const el1 = document.getElementById("stat-total-payout"); if (el1) el1.textContent = `0 ${curCurrency}`;
-    const el2 = document.getElementById("stat-members-count"); if (el2) el2.textContent = "0 دور (0 شهر)";
+    const el2 = document.getElementById("stat-members-count"); if (el2) el2.textContent = "";
     const el3 = document.getElementById("stat-current-receiver"); if (el3) el3.textContent = "لا يوجد";
-    const el4 = document.getElementById("stat-receiver-date"); if (el4) el4.textContent = "-";
+    const el4 = document.getElementById("stat-receiver-date"); if (el4) el4.textContent = "";
     const el5 = document.getElementById("stat-selected-month-name"); if (el5) el5.textContent = "--";
     const el6 = document.getElementById("stat-month-collected"); if (el6) el6.textContent = `0 ${curCurrency}`;
-    const el7 = document.getElementById("stat-month-target"); if (el7) el7.textContent = `المطلوب: 0 ${curCurrency}`;
+    const el7 = document.getElementById("stat-month-target"); if (el7) el7.textContent = "";
     const el8 = document.getElementById("stat-unpaid-count"); if (el8) el8.textContent = "0";
     return;
   }
   const monthKey = appState.currentMonthKey;
   const monthObj = gam.months.find(m => m.key === monthKey) || gam.months[0];
 
-  document.getElementById("stat-total-payout").textContent = `${gam.totalPayout.toLocaleString()} ${curCurrency}`;
-  document.getElementById("stat-members-count").textContent = `${gam.members.length} دور (${gam.months.length} شهر)`;
+  const elPayout = document.getElementById("stat-total-payout");
+  if (elPayout) elPayout.textContent = `${gam.totalPayout.toLocaleString()} ${curCurrency}`;
+  const elCount = document.getElementById("stat-members-count");
+  if (elCount) elCount.textContent = "";
 
   const receiverMember = gam.members.find(m => m.turnMonth === monthKey);
+  const elReceiver = document.getElementById("stat-current-receiver");
+  const elReceiverDate = document.getElementById("stat-receiver-date");
   if (receiverMember) {
-    document.getElementById("stat-current-receiver").textContent = receiverMember.names.join(" + ");
-    document.getElementById("stat-receiver-date").textContent = receiverMember.payoutDate || `شهر ${monthObj.name}`;
+    if (elReceiver) elReceiver.textContent = receiverMember.names.join(" + ");
+    if (elReceiverDate) elReceiverDate.textContent = "";
   } else {
-    document.getElementById("stat-current-receiver").textContent = "لا يوجد";
-    document.getElementById("stat-receiver-date").textContent = "-";
+    if (elReceiver) elReceiver.textContent = "لا يوجد";
+    if (elReceiverDate) elReceiverDate.textContent = "";
   }
 
   let collected = 0;
@@ -848,10 +855,14 @@ function renderAdminDashboard() {
     });
   });
 
-  document.getElementById("stat-selected-month-name").textContent = monthObj.name;
-  document.getElementById("stat-month-collected").textContent = `${collected.toLocaleString()} ${curCurrency}`;
-  document.getElementById("stat-month-target").textContent = `المطلوب: ${target.toLocaleString()} ${curCurrency}`;
-  document.getElementById("stat-unpaid-count").textContent = unpaidCount;
+  const elMonthName = document.getElementById("stat-selected-month-name");
+  if (elMonthName) elMonthName.textContent = monthObj.name;
+  const elCollected = document.getElementById("stat-month-collected");
+  if (elCollected) elCollected.textContent = `${collected.toLocaleString()} ${curCurrency}`;
+  const elTarget = document.getElementById("stat-month-target");
+  if (elTarget) elTarget.textContent = "";
+  const elUnpaid = document.getElementById("stat-unpaid-count");
+  if (elUnpaid) elUnpaid.textContent = unpaidCount;
 }
 
 // ==========================================
@@ -3027,7 +3038,13 @@ function attachEventListeners() {
     };
   }
 
-  document.getElementById("btn-members-directory").onclick = openMembersDirectoryModal;
+  const btnMembersDir = document.getElementById("btn-members-directory");
+  if (btnMembersDir) {
+    btnMembersDir.onclick = () => {
+      closeModal("modal-settings");
+      openMembersDirectoryModal();
+    };
+  }
 
   document.getElementById("dir-search-input").addEventListener("input", (e) => {
     renderDirectoryTable(e.target.value);
@@ -3053,12 +3070,18 @@ function attachEventListeners() {
   // أزرار أرشفة الجمعية واستعراض الأرشيف
   const btnArchiveCurrent = document.getElementById("btn-archive-current-gam");
   if (btnArchiveCurrent) {
-    btnArchiveCurrent.onclick = archiveCurrentGam;
+    btnArchiveCurrent.onclick = () => {
+      closeModal("modal-manage-gam");
+      archiveCurrentGam();
+    };
   }
 
   const btnOpenArchives = document.getElementById("btn-open-archives");
   if (btnOpenArchives) {
-    btnOpenArchives.onclick = openArchivesModal;
+    btnOpenArchives.onclick = () => {
+      closeModal("modal-settings");
+      openArchivesModal();
+    };
   }
 
   // نوافذ الواتساب والإعدادات وتسجيل الدخول
