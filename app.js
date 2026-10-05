@@ -9,9 +9,105 @@
 
 const STORAGE_KEY = "gam3eyat_app_data_v3_4";
 
+// الشهور القياسية الـ 12
+const ALL_MONTHS_DEF = [
+  { key: "jan", name: "يناير" },
+  { key: "feb", name: "فبراير" },
+  { key: "mar", name: "مارس" },
+  { key: "apr", name: "أبريل" },
+  { key: "may", name: "مايو" },
+  { key: "jun", name: "يونيو" },
+  { key: "jul", name: "يوليو" },
+  { key: "aug", name: "أغسطس" },
+  { key: "sep", name: "سبتمبر" },
+  { key: "oct", name: "أكتوبر" },
+  { key: "nov", name: "نوفمبر" },
+  { key: "dec", name: "ديسمبر" }
+];
+
+/**
+ * دالة ذكية لتحديد الشهر الفعلي الحالي تلقائياً بناءً على تاريخ اليوم الفعلي
+ * تضمن فتح النظام دائماً على الشهر الجاري (أكتوبر 2026 حالياً، ثم نوفمبر، وهكذا)
+ */
+function getSmartCurrentMonthKey(gam) {
+  if (!gam || !Array.isArray(gam.months) || gam.months.length === 0) {
+    return "oct";
+  }
+
+  const now = new Date();
+  const curMonthIndex = now.getMonth(); // 0 = يناير, 9 = أكتوبر, إلخ
+  const curYear = now.getFullYear(); // e.g. 2026
+  const targetKeyPrefix = ALL_MONTHS_DEF[curMonthIndex] ? ALL_MONTHS_DEF[curMonthIndex].key : "oct";
+  const targetArabicName = ALL_MONTHS_DEF[curMonthIndex] ? ALL_MONTHS_DEF[curMonthIndex].name : "أكتوبر";
+
+  // 1. أولاً: البحث عن شهر في الجمعية يطابق الشهر الحالي والسنة الحالية بدقة (مثل oct_2026 أو oct في جمعية 2026)
+  const exactMatch = gam.months.find(m => {
+    const k = (m.key || "").toLowerCase();
+    const n = m.name || "";
+    if (k === `${targetKeyPrefix}_${curYear}`) return true;
+    if (k === targetKeyPrefix) {
+      if (n.includes(String(curYear)) || (gam.name && gam.name.includes(String(curYear))) || !n.match(/\d{4}/)) {
+        return true;
+      }
+    }
+    if (n.includes(targetArabicName) && n.includes(String(curYear))) {
+      return true;
+    }
+    return false;
+  });
+
+  if (exactMatch) {
+    return exactMatch.key;
+  }
+
+  // 2. ثانياً: مطابقة اسم الشهر الحالي أو بادئة المفتاح
+  const monthMatch = gam.months.find(m => {
+    const k = (m.key || "").toLowerCase();
+    const n = m.name || "";
+    return k === targetKeyPrefix || k.startsWith(targetKeyPrefix + "_") || n.includes(targetArabicName);
+  });
+
+  if (monthMatch) {
+    return monthMatch.key;
+  }
+
+  // 3. ثالثاً: إذا كانت الجمعية منتهية في الماضي أو مستقبلية لم تبدأ بعد:
+  if (gam.currentMonthKey && gam.months.some(m => m.key === gam.currentMonthKey)) {
+    return gam.currentMonthKey;
+  }
+
+  return gam.months[0].key;
+}
+
+/**
+ * مزامنة حالات السداد مع الشهر المعروض الحالي
+ * تحويل الشهور حتى الشهر الحالي من "future" إلى "unpaid" دون المساس بأي مدفوعات مسجلة (paid أو payout)
+ */
+function syncMonthPaymentStatuses(gam, monthKey) {
+  if (!gam || !gam.months || !gam.members) return;
+  const curMonthIdx = gam.months.findIndex(mo => mo.key === monthKey);
+  if (curMonthIdx === -1) return;
+
+  gam.currentMonthKey = monthKey;
+
+  gam.members.forEach(m => {
+    if (m.payments) {
+      gam.months.forEach((mo, mIdx) => {
+        if (m.payments[mo.key]) {
+          m.payments[mo.key] = m.payments[mo.key].map(st => {
+            if (mIdx <= curMonthIdx && st === "future") return "unpaid";
+            if (mIdx > curMonthIdx && st === "unpaid") return "future";
+            return st;
+          });
+        }
+      });
+    }
+  });
+}
+
 let appState = {
   currentGamId: "gam1",
-  currentMonthKey: "sep",
+  currentMonthKey: "oct",
   currentRole: "landing", // "landing" افتراضي للزوار، "admin" للمدير، "member" للمشترك
   isAdminAuthenticated: false,
   loggedMember: null, // المشترك الحالي
@@ -32,24 +128,9 @@ window.setAppData = setAppData;
 
 if (appData.gam3eyat && appData.gam3eyat[0]) {
   appState.currentGamId = appData.gam3eyat[0].id;
-  appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key) || "sep";
+  appState.currentMonthKey = getSmartCurrentMonthKey(appData.gam3eyat[0]);
+  syncMonthPaymentStatuses(appData.gam3eyat[0], appState.currentMonthKey);
 }
-
-// الشهور القياسية
-const ALL_MONTHS_DEF = [
-  { key: "jan", name: "يناير" },
-  { key: "feb", name: "فبراير" },
-  { key: "mar", name: "مارس" },
-  { key: "apr", name: "أبريل" },
-  { key: "may", name: "مايو" },
-  { key: "jun", name: "يونيو" },
-  { key: "jul", name: "يوليو" },
-  { key: "aug", name: "أغسطس" },
-  { key: "sep", name: "سبتمبر" },
-  { key: "oct", name: "أكتوبر" },
-  { key: "nov", name: "نوفمبر" },
-  { key: "dec", name: "ديسمبر" }
-];
 
 // توليد كود سري عشوائي فريد مكون من 4 أرقام
 function generateRandomPin() {
@@ -267,8 +348,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (isCloudValid) {
           setAppData(cData);
           if (appData.gam3eyat && appData.gam3eyat[0]) {
-            appState.currentGamId = appData.gam3eyat[0].id;
-            appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
+            const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+            appState.currentGamId = activeGam.id;
+            appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+            syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
           }
         } else {
           console.warn("⚠️ تم اكتشاف بيانات سحابية عامة قديمة، جاري تحديث السحابة تلقائياً بالنسخة المعتمدة بجميع المشتركين...");
@@ -549,7 +632,8 @@ function renderGamTabs() {
   // إذا كانت الجمعية الحالية مؤرشفة أو غير موجودة، ننتقل لأول جمعية نشطة
   if (activeGams.length > 0 && !activeGams.some(g => g.id === appState.currentGamId)) {
     appState.currentGamId = activeGams[0].id;
-    appState.currentMonthKey = activeGams[0].currentMonthKey || (activeGams[0].months[0] && activeGams[0].months[0].key);
+    appState.currentMonthKey = getSmartCurrentMonthKey(activeGams[0]);
+    syncMonthPaymentStatuses(activeGams[0], appState.currentMonthKey);
   }
 
   activeGams.forEach(gam => {
@@ -558,7 +642,8 @@ function renderGamTabs() {
     btn.innerHTML = `<span>📁</span> ${gam.name}`;
     btn.onclick = () => {
       appState.currentGamId = gam.id;
-      appState.currentMonthKey = gam.currentMonthKey || (gam.months[0] && gam.months[0].key);
+      appState.currentMonthKey = getSmartCurrentMonthKey(gam);
+      syncMonthPaymentStatuses(gam, appState.currentMonthKey);
       appState.currentRole = "admin";
       appState.isAdminAuthenticated = true;
       renderGamTabs();
@@ -594,7 +679,8 @@ function archiveCurrentGam() {
     const remainingActive = appData.gam3eyat.filter(g => !g.isArchived);
     if (remainingActive.length > 0) {
       appState.currentGamId = remainingActive[0].id;
-      appState.currentMonthKey = remainingActive[0].currentMonthKey || remainingActive[0].months[0].key;
+      appState.currentMonthKey = getSmartCurrentMonthKey(remainingActive[0]);
+      syncMonthPaymentStatuses(remainingActive[0], appState.currentMonthKey);
     }
 
     renderGamTabs();
@@ -661,7 +747,8 @@ window.restoreArchivedGam = function(gamId) {
   saveData(appData);
 
   appState.currentGamId = gam.id;
-  appState.currentMonthKey = gam.currentMonthKey || gam.months[0].key;
+  appState.currentMonthKey = getSmartCurrentMonthKey(gam);
+  syncMonthPaymentStatuses(gam, appState.currentMonthKey);
 
   renderGamTabs();
   setupMonthSelector();
@@ -695,9 +782,11 @@ function setupMonthSelector() {
     opt.textContent = m.name;
     if (m.key === appState.currentMonthKey) {
       opt.selected = true;
+      opt.setAttribute("selected", "selected");
     }
     select.appendChild(opt);
   });
+  select.value = appState.currentMonthKey;
 }
 
 // ==========================================
@@ -1428,7 +1517,7 @@ function renderMemberPortfolio() {
     const payoutMonthObj = gam.months.find(mo => mo.key === m.turnMonth);
     const payoutName = payoutMonthObj ? payoutMonthObj.name : m.payoutDate;
 
-    const curMonthKey = gam.currentMonthKey || "sep";
+    const curMonthKey = getSmartCurrentMonthKey(gam);
     const curMonthObj = gam.months.find(mo => mo.key === curMonthKey) || gam.months[0];
     const curStatuses = m.payments[curMonthKey] || ["unpaid"];
     const curSt = curStatuses[subIdx] || "unpaid";
@@ -2650,24 +2739,8 @@ function attachEventListeners() {
     appState.currentMonthKey = e.target.value;
     const gam = getCurrentGam();
     if (gam) {
-      gam.currentMonthKey = e.target.value;
-      const curMonthIdx = gam.months.findIndex(mo => mo.key === e.target.value);
-      if (curMonthIdx !== -1) {
-        gam.members.forEach(m => {
-          if (m.payments) {
-            gam.months.forEach((mo, mIdx) => {
-              if (m.payments[mo.key]) {
-                m.payments[mo.key] = m.payments[mo.key].map(st => {
-                  if (mIdx <= curMonthIdx && st === "future") return "unpaid";
-                  if (mIdx > curMonthIdx && st === "unpaid") return "future";
-                  return st;
-                });
-              }
-            });
-          }
-        });
-        saveData(appData);
-      }
+      syncMonthPaymentStatuses(gam, e.target.value);
+      saveData(appData);
     }
     renderAdminDashboard();
     renderMatrixTable();
@@ -3480,8 +3553,10 @@ function attachEventListeners() {
 
       setAppData(loadData());
       if (appData.gam3eyat && appData.gam3eyat.length > 0) {
-        appState.currentGamId = appData.gam3eyat[0].id;
-        appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
+        const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+        appState.currentGamId = activeGam.id;
+        appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+        syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
       }
       const statusBar = document.getElementById("mgr-active-status-bar");
       if (statusBar) statusBar.style.display = "none";
@@ -3564,8 +3639,10 @@ function attachEventListeners() {
         }
 
         if (appData.gam3eyat && appData.gam3eyat.length > 0) {
-          appState.currentGamId = appData.gam3eyat[0].id;
-          appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
+          const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+          appState.currentGamId = activeGam.id;
+          appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+          syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
         } else {
           appState.currentGamId = "";
           appState.currentMonthKey = "";
@@ -3869,7 +3946,8 @@ function attachEventListeners() {
       appState.currentRole = "admin";
       if (appData.gam3eyat && appData.gam3eyat[0]) {
         appState.currentGamId = appData.gam3eyat[0].id;
-        appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key) || "sep";
+        appState.currentMonthKey = getSmartCurrentMonthKey(appData.gam3eyat[0]);
+        syncMonthPaymentStatuses(appData.gam3eyat[0], appState.currentMonthKey);
       }
       renderGamTabs();
       setupMonthSelector();
@@ -3966,7 +4044,8 @@ window.openMatrixPage = function() {
   appState.currentRole = "admin";
   if (appData.gam3eyat && appData.gam3eyat[0]) {
     appState.currentGamId = appData.gam3eyat[0].id;
-    appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key) || "sep";
+    appState.currentMonthKey = getSmartCurrentMonthKey(appData.gam3eyat[0]);
+    syncMonthPaymentStatuses(appData.gam3eyat[0], appState.currentMonthKey);
   }
   renderGamTabs();
   setupMonthSelector();
@@ -4142,8 +4221,10 @@ function setupManagerCloudLifecycle() {
         if (isCloudValid) {
           setAppData(cloudData);
           if (appData.gam3eyat.length > 0) {
-            appState.currentGamId = appData.gam3eyat[0].id;
-            appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
+            const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+            appState.currentGamId = activeGam.id;
+            appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+            syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
           } else {
             appState.currentGamId = "";
             appState.currentMonthKey = "";
@@ -4154,6 +4235,12 @@ function setupManagerCloudLifecycle() {
           console.log("🔄 جاري ترقية وتحديث بيانات حساب المدير السحابي بالنسخة المعتمدة بجميع المشتركين...");
           const currentRealData = JSON.parse(JSON.stringify(INITIAL_DATA));
           setAppData(currentRealData);
+          if (appData.gam3eyat.length > 0) {
+            const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+            appState.currentGamId = activeGam.id;
+            appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+            syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
+          }
           if (managerUser && managerUser.uid) {
             await FirebaseService.saveManagerData(managerUser.uid, currentRealData);
           }
@@ -4173,8 +4260,10 @@ function setupManagerCloudLifecycle() {
       if (migrationBanner) migrationBanner.style.display = "none";
       setAppData(loadData());
       if (appData.gam3eyat && appData.gam3eyat.length > 0) {
-        appState.currentGamId = appData.gam3eyat[0].id;
-        appState.currentMonthKey = appData.gam3eyat[0].currentMonthKey || (appData.gam3eyat[0].months[0] && appData.gam3eyat[0].months[0].key);
+        const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+        appState.currentGamId = activeGam.id;
+        appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+        syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
       }
       // إذا كان الرابط يطلب بوابة المشتركين، نوجهه فوراً لصفحة المشتركين، وإلا تكون الواجهة هي صفحة الهبوط
       if (window.location.search.includes('portal=member') || window.location.search.includes('m=') || window.location.search.includes('phone=')) {
