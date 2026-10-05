@@ -343,9 +343,11 @@ async function checkMagicLink() {
     }
   } catch(e) {}
 
-  if (isPortalRequested && !appState.currentManager) {
+  if (isPortalRequested) {
     appState.currentRole = "member";
-    appState.loggedMember = null;
+    if (!authPin) {
+      appState.loggedMember = null;
+    }
   }
 
   // ملء الحقول تلقائياً في شاشة تسجيل دخول المشترك
@@ -1622,14 +1624,22 @@ function getPortalLinkForMember(memberName, phone, autoLogin = false) {
     baseUrl = (window.location.origin + window.location.pathname).replace(/\/+$/, '').replace(/\/index\.html$/i, '');
   }
 
-  // رابط فائق القصر والنظافة للواتساب (مكون من سطر واحد فقط)
-  const joinChar = baseUrl.includes('?') ? '&' : (baseUrl.endsWith('/') || baseUrl.endsWith('.html') ? '?' : '/?');
-  const nameParam = cleanName ? `&name=${encodeURIComponent(cleanName)}` : '';
-  const phoneParam = resolvedPhone ? `&m=${encodeURIComponent(resolvedPhone)}` : '';
-  const mgrParam = (appState && appState.currentManager && appState.currentManager.uid) ? `&mgr=${encodeURIComponent(appState.currentManager.uid)}` : '';
-  const pinParam = autoLogin && pin ? `&k=${encodeURIComponent(pin)}` : '';
+  // رابط فائق القصر والنظافة (سطر واحد فقط خفيف ومباشر للواتساب بدون رموز معقدة)
+  let query = '';
+  if (resolvedPhone) {
+    query = `m=${encodeURIComponent(resolvedPhone)}`;
+  } else if (cleanName) {
+    query = `m=${encodeURIComponent(cleanName)}`;
+  } else {
+    query = `portal=member`;
+  }
 
-  return `${baseUrl}${joinChar}portal=member${nameParam}${phoneParam}${mgrParam}${pinParam}`;
+  if (autoLogin && pin) {
+    query += `&k=${encodeURIComponent(pin)}`;
+  }
+
+  const joinChar = baseUrl.includes('?') ? '&' : (baseUrl.endsWith('/') ? '?' : '/?');
+  return `${baseUrl}${joinChar}${query}`;
 }
 
 function getMagicLinkForPhone(phone) {
@@ -3985,14 +3995,19 @@ function setupManagerCloudLifecycle() {
     if (managerUser) {
       appState.currentManager = managerUser;
       appState.isAdminAuthenticated = true;
-      appState.currentRole = "admin";
+      const isMemberLink = window.location.search.includes('m=') || window.location.search.includes('phone=') || window.location.search.includes('portal=member');
+      if (!isMemberLink) {
+        appState.currentRole = "admin";
+      } else {
+        appState.currentRole = "member";
+      }
       if (cloudNameEl) cloudNameEl.textContent = `🟢 ${managerUser.displayName || managerUser.email || "المدير"}`;
       if (cloudIconEl) cloudIconEl.textContent = "🛡️";
 
       // جلب بيانات المدير من السحابة أو التخزين المحلي
       try {
         const cloudData = await FirebaseService.getManagerData(managerUser.uid);
-        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.3";
         const isCloudValid = cloudData &&
                              Array.isArray(cloudData.gam3eyat) &&
                              cloudData.gam3eyat.length > 0 &&
