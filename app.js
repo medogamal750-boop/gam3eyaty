@@ -7,7 +7,7 @@
  * 4. تصميم مالي أنيق وتفاعلي يدعم الأسهم المشتركة وإعادة ترتيب الأدوار.
  */
 
-const STORAGE_KEY = "gam3eyat_app_data_v3_3";
+const STORAGE_KEY = "gam3eyat_app_data_v3_4";
 
 let appState = {
   currentGamId: "gam1",
@@ -65,7 +65,7 @@ function loadData() {
 
   // تنظيف المفاتيح السابقة القديمة لضمان عدم بقاء أي بيانات غير محدثة
   try {
-    const oldKeys = ["gam3eyat_app_data", "gam3eyat_app_data_v2", "gam3eyat_app_data_v2_5", "gam3eyat_app_data_v3", "gam3eyat_app_data_v3_2"];
+    const oldKeys = ["gam3eyat_app_data", "gam3eyat_app_data_v2", "gam3eyat_app_data_v2_5", "gam3eyat_app_data_v3", "gam3eyat_app_data_v3_2", "gam3eyat_app_data_v3_3"];
     oldKeys.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
 
@@ -79,7 +79,7 @@ function loadData() {
   }
 
   // فحص ذكي للترقية التلقائية: إذا كانت البيانات غير موجودة أو قديمة أو تفتقر للمشتركين الـ 19 المعتمدين
-  const targetVersion = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.3";
+  const targetVersion = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.4";
   const needsInitialData = !data || 
     !data.gam3eyat || 
     !Array.isArray(data.gam3eyat) || 
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
       if (publicSnap.exists) {
         const cData = publicSnap.data();
-        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.4";
         const isCloudValid = cData &&
                              Array.isArray(cData.gam3eyat) &&
                              cData.gam3eyat.length > 0 &&
@@ -1245,7 +1245,7 @@ async function handleMemberLogin(identifierInput, pinInput) {
       const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
       if (publicSnap.exists) {
         const cloudData = publicSnap.data();
-        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.2";
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.4";
         const isCloudValid = cloudData && 
                              Array.isArray(cloudData.gam3eyat) && 
                              cloudData.gam3eyat.length > 0 &&
@@ -3104,7 +3104,12 @@ function attachEventListeners() {
       if (emailInput) emailInput.value = "admin@gam.com";
       if (phoneInput) phoneInput.value = "";
     }
-    if (passInput) passInput.value = "";
+    if (passInput) {
+      passInput.value = "";
+      passInput.type = "password";
+      const btnToggle = document.getElementById("btn-toggle-mgr-profile-pass");
+      if (btnToggle) btnToggle.textContent = "👁️";
+    }
     openModal("modal-settings");
   }
 
@@ -3259,8 +3264,8 @@ function attachEventListeners() {
           phone: phone
         };
         if (pass) {
-          if (pass.length < 4) {
-            alert("كلمة المرور يجب أن تكون 4 أحرف/أرقام على الأقل");
+          if (pass.length < 6) {
+            alert("كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل.");
             if (submitBtn) {
               submitBtn.textContent = origText;
               submitBtn.disabled = false;
@@ -3284,7 +3289,7 @@ function attachEventListeners() {
 
         closeModal("modal-settings");
         updateView();
-        showToast(`تم حفظ بريدك الشخصي (${email}) بنجاح! يمكنك الآن تسجيل الدخول به دائماً 🎉`);
+        showToast(`تم حفظ بيانات حسابك بنجاح! 🎉`);
       } catch (err) {
         console.error("خطأ في تحديث بيانات حساب المدير:", err);
         alert("تعذر تحديث البريد وبيانات الحساب: " + (err.message || "حدث خطأ غير متوقع"));
@@ -3297,47 +3302,117 @@ function attachEventListeners() {
     };
   }
 
-  // دخول المدير
-  document.getElementById("form-login").onsubmit = (e) => {
-    e.preventDefault();
-    const enteredPin = document.getElementById("input-admin-pin").value;
-    const correctPin = appData.adminPin || "1234";
+  // زر إظهار/إخفاء كلمة المرور في شاشة الملف الشخصي
+  const btnToggleMgrPass = document.getElementById("btn-toggle-mgr-profile-pass");
+  if (btnToggleMgrPass) {
+    btnToggleMgrPass.onclick = () => {
+      const passInput = document.getElementById("mgr-profile-password");
+      if (passInput) {
+        if (passInput.type === "password") {
+          passInput.type = "text";
+          btnToggleMgrPass.textContent = "🙈";
+        } else {
+          passInput.type = "password";
+          btnToggleMgrPass.textContent = "👁️";
+        }
+      }
+    };
+  }
 
-    if (enteredPin === correctPin) {
-      appState.isAdminAuthenticated = true;
-      appState.currentRole = "admin";
-      closeModal("modal-login");
-      document.getElementById("input-admin-pin").value = "";
-      updateView();
-      showToast("تم التحقق من الرقم السري بنجاح 🔓");
-    } else {
-      alert("الرقم السري غير صحيح! يُرجى المحاولة مرة أخرى.");
-      document.getElementById("input-admin-pin").focus();
-    }
-  };
+  // زر إرسال رابط استعادة كلمة المرور للإيميل
+  const btnSendResetEmail = document.getElementById("btn-send-pass-reset-from-profile");
+  if (btnSendResetEmail) {
+    btnSendResetEmail.onclick = async () => {
+      const emailInput = document.getElementById("mgr-profile-email");
+      const email = emailInput ? emailInput.value.trim() : "";
+      if (!email || !email.includes("@")) {
+        alert("يُرجى التأكد من كتابة بريدك الإلكتروني أولاً.");
+        return;
+      }
+      if (confirm(`هل ترغب في إرسال رابط استعادة كلمة المرور إلى البريد: (${email})؟`)) {
+        try {
+          btnSendResetEmail.textContent = "⏳ جاري الإرسال...";
+          await FirebaseService.sendPasswordResetEmail(email);
+          alert(`تم إرسال رابط تعيين كلمة المرور إلى بريدك (${email}) بنجاح! تفقد صندوق الوارد أو البريد غير الهام (Spam).`);
+          showToast("تم إرسال رابط استعادة كلمة المرور ✉️");
+        } catch(err) {
+          alert("تعذر إرسال الرابط: " + (err.message || "حدث خطأ"));
+        } finally {
+          btnSendResetEmail.textContent = "إرسال رابط استعادة للإيميل ✉️";
+        }
+      }
+    };
+  }
 
-  // تغيير الرقم السري للمدير
-  document.getElementById("form-change-pin").onsubmit = (e) => {
-    e.preventDefault();
-    const oldPin = document.getElementById("input-old-pin").value;
-    const newPin = document.getElementById("input-new-pin").value;
-    const currentPin = appData.adminPin || "1234";
+  // زر تسجيل الخروج من حساب المدير
+  const btnMgrLogout = document.getElementById("btn-manager-logout");
+  if (btnMgrLogout) {
+    btnMgrLogout.onclick = async () => {
+      if (confirm("هل أنت متأكد من رغبتك في تسجيل الخروج من حساب المدير؟")) {
+        try {
+          btnMgrLogout.textContent = "⏳ جاري الخروج...";
+          btnMgrLogout.disabled = true;
+          await FirebaseService.logoutManager();
+          closeModal("modal-settings");
+          showToast("تم تسجيل الخروج من حساب المدير بنجاح 👋");
+        } catch(err) {
+          console.warn("خطأ أثناء تسجيل الخروج:", err);
+          closeModal("modal-settings");
+        } finally {
+          btnMgrLogout.textContent = "🚪 تسجيل الخروج من الحساب";
+          btnMgrLogout.disabled = false;
+        }
+      }
+    };
+  }
 
-    if (oldPin !== currentPin) {
-      alert("الرقم السري الحالي غير صحيح!");
-      return;
-    }
-    if (newPin.length < 4) {
-      alert("يجب أن يتكون الرقم السري الجديد من 4 أرقام على الأقل");
-      return;
-    }
+  // دخول المدير القديم (Local PIN Fallback)
+  const formLoginEl = document.getElementById("form-login");
+  if (formLoginEl) {
+    formLoginEl.onsubmit = (e) => {
+      e.preventDefault();
+      const enteredPin = document.getElementById("input-admin-pin").value;
+      const correctPin = appData.adminPin || "1234";
 
-    appData.adminPin = newPin;
-    saveData(appData);
-    closeModal("modal-settings");
-    document.getElementById("form-change-pin").reset();
-    showToast("تم تغيير الرقم السري بنجاح 🔑");
-  };
+      if (enteredPin === correctPin) {
+        appState.isAdminAuthenticated = true;
+        appState.currentRole = "admin";
+        closeModal("modal-login");
+        document.getElementById("input-admin-pin").value = "";
+        updateView();
+        showToast("تم التحقق من الرقم السري بنجاح 🔓");
+      } else {
+        alert("الرقم السري غير صحيح! يُرجى المحاولة مرة أخرى.");
+        document.getElementById("input-admin-pin").focus();
+      }
+    };
+  }
+
+  // تغيير الرقم السري للمدير (احتياطي)
+  const formChangePinEl = document.getElementById("form-change-pin");
+  if (formChangePinEl) {
+    formChangePinEl.onsubmit = (e) => {
+      e.preventDefault();
+      const oldPin = document.getElementById("input-old-pin").value;
+      const newPin = document.getElementById("input-new-pin").value;
+      const currentPin = appData.adminPin || "1234";
+
+      if (oldPin !== currentPin) {
+        alert("الرقم السري الحالي غير صحيح!");
+        return;
+      }
+      if (newPin.length < 4) {
+        alert("يجب أن يتكون الرقم السري الجديد من 4 أرقام على الأقل");
+        return;
+      }
+
+      appData.adminPin = newPin;
+      saveData(appData);
+      closeModal("modal-settings");
+      formChangePinEl.reset();
+      showToast("تم تغيير الرقم السري بنجاح 🔑");
+    };
+  }
 
   // استعادة البيانات الأصلية (إذا وجد الزر في أي مكان مستقبلاً)
   const btnResetData = document.getElementById("btn-reset-data");
@@ -4005,7 +4080,7 @@ function setupManagerCloudLifecycle() {
       // جلب بيانات المدير من السحابة أو التخزين المحلي
       try {
         const cloudData = await FirebaseService.getManagerData(managerUser.uid);
-        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.3";
+        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.05_v3.4";
         const isCloudValid = cloudData &&
                              Array.isArray(cloudData.gam3eyat) &&
                              cloudData.gam3eyat.length > 0 &&

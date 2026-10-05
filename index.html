@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.3">
+  <link rel="stylesheet" href="style.css?v=3.4">
 </head>
 <body>
 
@@ -713,94 +713,95 @@
   </div>
 
   <!-- نافذة إعدادات المدير وتعديل بيانات الحساب والبريد -->
+  <!-- نافذة إعدادات حساب المدير (الملف الشخصي، كلمة المرور، وتسجيل الخروج) -->
   <div class="modal-overlay" id="modal-settings">
-    <div class="modal-card" style="max-width: 530px;">
+    <div class="modal-card" style="max-width: 490px;">
       <div class="modal-header">
         <div>
           <h3 style="color: #ffffff; display: flex; align-items: center; gap: 0.45rem;">
             <span>⚙️</span> إعدادات حساب المدير
           </h3>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">
-            تعديل بريدك الإلكتروني الشخصي، كلمة المرور، وبيانات الدخول
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">
+            الملف الشخصي، كلمة المرور، وإدارة الحساب
           </p>
         </div>
         <button class="close-btn" id="btn-close-settings">&times;</button>
       </div>
 
-      <div class="modal-scrollable-body">
-        <!-- 1. نموذج تعديل البريد الإلكتروني وبيانات الدخول الشخصية للمدير -->
-        <form id="form-manager-profile" style="margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(56, 189, 248, 0.2);">
-          <h4 style="font-size: 0.95rem; color: #00ff88; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.4rem;">
-            <span>📧</span> البريد الإلكتروني الشخصي وكلمة المرور:
-          </h4>
-          
-          <div style="background: rgba(13, 27, 48, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 10px; padding: 0.75rem 0.9rem; margin-bottom: 1rem; font-size: 0.82rem; color: #cbd5e1; line-height: 1.55;">
-            💡 <strong>تخصيص حسابك الشخصي:</strong> اكتب هنا بريدك الإلكتروني الشخصي (مثل جيميل) وكلمة المرور الخاصة بك، لتسجيل الدخول بها دائماً بدلاً من الحساب التجريبي مع بقاء جميع جمعياتك الحالية محفوظة كما هي.
+      <div class="modal-scrollable-body" style="padding: 1.2rem;">
+        <form id="form-manager-profile">
+          <!-- 1. بطاقة البيانات الشخصية -->
+          <div style="background: rgba(13, 27, 48, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; padding: 1rem; margin-bottom: 1rem;">
+            <div style="font-size: 0.86rem; font-weight: 800; color: #38bdf8; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+              <span>👤</span> بيانات مدير الحساب:
+            </div>
+
+            <div style="margin-bottom: 0.75rem;">
+              <label style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.25rem;">اسم المدير / اللقب:</label>
+              <input type="text" id="mgr-profile-name" class="select-styled" style="width: 100%;" placeholder="مثال: محمد جمال" required>
+            </div>
+
+            <div style="margin-bottom: 0.75rem;">
+              <label style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.25rem;">البريد الإلكتروني الشخصي:</label>
+              <input type="email" id="mgr-profile-email" class="select-styled" style="width: 100%; direction: ltr; text-align: left;" placeholder="name@example.com" required>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.25rem;">رقم الجوال:</label>
+              <input type="tel" id="mgr-profile-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="05xxxxxxxx" maxlength="10">
+            </div>
           </div>
 
-          <div style="margin-bottom: 0.85rem;">
-            <label style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 0.35rem;">اسم المدير / اللقب:</label>
-            <input type="text" id="mgr-profile-name" class="select-styled" style="width: 100%;" placeholder="مثال: محمد بن خالد" required>
+          <!-- 2. بطاقة الأمان وكلمة المرور -->
+          <div style="background: rgba(13, 27, 48, 0.65); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; padding: 1rem; margin-bottom: 1.15rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <div style="font-size: 0.86rem; font-weight: 800; color: #fbbf24; display: flex; align-items: center; gap: 0.4rem;">
+                <span>🔒</span> كلمة المرور:
+              </div>
+              <button type="button" id="btn-send-pass-reset-from-profile" style="background: none; border: none; color: #38bdf8; font-size: 0.75rem; text-decoration: underline; cursor: pointer; padding: 0;">
+                إرسال رابط استعادة للإيميل ✉️
+              </button>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.25rem;">تعديل كلمة المرور:</label>
+              <div style="position: relative;">
+                <input type="password" id="mgr-profile-password" class="select-styled" style="width: 100%; padding-left: 2.5rem;" placeholder="اكتب كلمة مرور جديدة (أو اتركها فارغة)" minlength="6">
+                <button type="button" id="btn-toggle-mgr-profile-pass" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 1.1rem; padding: 0.2rem 0.4rem;" title="إظهار/إخفاء كلمة المرور">👁️</button>
+              </div>
+              <span style="font-size: 0.72rem; color: #94a3b8; margin-top: 0.3rem; display: block;">
+                💡 يمكنك الضغط على رمز العين 👁️ لإظهار كلمة المرور والتأكد منها أثناء الكتابة.
+              </span>
+            </div>
           </div>
 
-          <div style="margin-bottom: 0.85rem;">
-            <label style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 0.35rem;">بريدك الإلكتروني الشخصي الجديد:</label>
-            <input type="email" id="mgr-profile-email" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="name@example.com" required>
-          </div>
-
-          <div style="margin-bottom: 0.85rem;">
-            <label style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 0.35rem;">رقم الجوال (اختياري):</label>
-            <input type="tel" id="mgr-profile-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="05xxxxxxxx">
-          </div>
-
-          <div style="margin-bottom: 1.15rem;">
-            <label style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; display: block; margin-bottom: 0.35rem;">كلمة المرور الجديدة (لتسجيل الدخول بها):</label>
-            <input type="password" id="mgr-profile-password" class="select-styled" style="width: 100%;" placeholder="اتركها فارغة إذا كنت لا ترغب في تغييرها">
-          </div>
-
-          <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-            <button type="submit" class="btn btn-primary" style="flex: 1; font-weight: 800;">
-              💾 حفظ بريدي الشخصي وبيانات الحساب
+          <!-- أزرار الحفظ والإلغاء -->
+          <div style="display: flex; gap: 0.6rem; margin-bottom: 1.25rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 2; font-weight: 800; padding: 0.65rem; font-size: 0.9rem;">
+              💾 حفظ التعديلات
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-close-settings-2" style="flex: 1; padding: 0.65rem; font-size: 0.9rem;">
+              إلغاء
             </button>
           </div>
         </form>
 
-        <!-- 2. نموذج تغيير كود المشرف السري (PIN) -->
-        <form id="form-change-pin">
-          <h4 style="font-size: 0.95rem; color: #fbbf24; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.4rem;">
-            <span>🔑</span> كود الوصول السري العام (PIN):
-          </h4>
-          <div style="margin-bottom: 0.75rem;">
-            <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.35rem;">الرقم السري الحالي:</label>
-            <input type="password" id="input-old-pin" class="select-styled" style="width: 100%;" required>
-          </div>
-          <div style="margin-bottom: 1rem;">
-            <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.35rem;">الرقم السري الجديد:</label>
-            <input type="password" id="input-new-pin" class="select-styled" style="width: 100%;" required>
-          </div>
-          <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-            <button type="submit" class="btn btn-gold" style="font-weight: 800;">حفظ كود PIN الجديد</button>
-            <button type="button" class="btn btn-outline" id="btn-close-settings-2">إغلاق</button>
-          </div>
-        </form>
-
-        <!-- 3. قسم النسخ الاحتياطي واستعادة البيانات -->
-        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgba(56, 189, 248, 0.2);">
-          <h4 style="font-size: 0.95rem; color: #38bdf8; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
-            <span>💾</span> النسخ الاحتياطي وحفظ البيانات:
-          </h4>
-          <p style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 1rem; line-height: 1.55;">
-            تصدير نسخة كاملة من الجمعيات وأرقام المشتركين وحركات السداد في ملف JSON على جهازك، أو استعادة نسخة سابقة في أي وقت بضغطة زر.
-          </p>
-          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-            <button type="button" id="btn-export-backup" class="btn btn-gold" style="flex: 1; min-width: 190px; font-weight: 800; font-size: 0.84rem; padding: 0.65rem;">
-              📥 تصدير نسخة احتياطية (JSON)
+        <!-- فاصل أنيق -->
+        <div style="border-top: 1px solid rgba(56, 189, 248, 0.2); padding-top: 1rem;">
+          <div style="display: flex; gap: 0.5rem; margin-bottom: 0.85rem;">
+            <button type="button" id="btn-export-backup" class="btn btn-gold" style="flex: 1; font-weight: 700; font-size: 0.8rem; padding: 0.55rem;">
+              📥 نسخ احتياطي (JSON)
             </button>
-            <button type="button" id="btn-trigger-import-backup" class="btn btn-outline" style="flex: 1; min-width: 190px; font-weight: 800; font-size: 0.84rem; padding: 0.65rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
-              📤 استعادة نسخة من ملف
+            <button type="button" id="btn-trigger-import-backup" class="btn btn-outline" style="flex: 1; font-weight: 700; font-size: 0.8rem; padding: 0.55rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.35);">
+              📤 استعادة نسخة
             </button>
             <input type="file" id="input-import-backup" accept=".json" style="display: none;">
           </div>
+
+          <!-- زر تسجيل الخروج الأحمر البارز -->
+          <button type="button" id="btn-manager-logout" class="btn" style="width: 100%; background: linear-gradient(135deg, rgba(225, 29, 72, 0.9) 0%, rgba(244, 63, 94, 1) 100%); border: 1px solid #fda4af; color: #ffffff; font-weight: 800; font-size: 0.88rem; padding: 0.65rem; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35); transition: all 0.25s ease;">
+            🚪 تسجيل الخروج من الحساب
+          </button>
         </div>
       </div>
     </div>
@@ -1546,7 +1547,7 @@
   <script src="firebase-service.js"></script>
 
   <!-- ملفات بيانات ونظام التشغيل -->
-  <script src="data.js?v=3.3"></script>
-  <script src="app.js?v=3.3"></script>
+  <script src="data.js?v=3.4"></script>
+  <script src="app.js?v=3.4"></script>
 </body>
 </html>
