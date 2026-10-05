@@ -3697,7 +3697,20 @@ function attachEventListeners() {
       } else if (forgotEmailInput) {
         forgotEmailInput.value = "";
       }
+      const secPin = document.getElementById("section-reset-via-pin");
+      if (secPin) secPin.style.display = "none";
       openModal("modal-forgot-password");
+    };
+  }
+
+  // زر إظهار/إخفاء قسم التعيين بـ PIN
+  const btnTogglePinResetSection = document.getElementById("btn-toggle-pin-reset");
+  if (btnTogglePinResetSection) {
+    btnTogglePinResetSection.onclick = () => {
+      const secPin = document.getElementById("section-reset-via-pin");
+      if (secPin) {
+        secPin.style.display = (secPin.style.display === "none" || !secPin.style.display) ? "block" : "none";
+      }
     };
   }
 
@@ -3714,13 +3727,13 @@ function attachEventListeners() {
         btnSendResetEmail.disabled = true;
         btnSendResetEmail.textContent = "⏳ جاري الإرسال...";
         await FirebaseService.sendPasswordResetEmail(email);
-        alert(`تم إرسال رابط استرجاع وتعيين كلمة المرور بنجاح إلى:\n${email}\nيُرجى مراجعة بريدك الإلكتروني والضغط على الرابط لتحديد كلمة مرور جديدة.`);
+        alert(`✅ تم إرسال رابط استعادة كلمة المرور بنجاح إلى:\n(${email})\n\n⚠️ تنبيه هام بخصوص بريد جيميل (Gmail):\nتصل الرسالة من نظام جوجل بعنوان:\n(noreply@gam3eyaty.firebaseapp.com)\n\nنظراً لسياسات فلاتر جيميل التلقائية، يتم وضع الرسالة غالباً في مجلد:\n📁 "الرسائل غير المرغوب فيها" (Spam / Junk Mail)\nأو تبويب "الترويجية / التحديثات".\n\n🔎 يُرجى فتح مجلد Spam أو البحث في شريط بحث جيميل عن: gam3eyaty وستجد الرسالة فوراً!`);
         closeModal("modal-forgot-password");
       } catch (err) {
-        alert(err.message || "تعذر إرسال الرابط، تأكد من صحة البريد أو استخدم الطريقة السريعة برمز PIN أدناه");
+        alert(err.message || "تعذر إرسال الرابط، تأكد من صحة البريد أو استخدم خيار رمز PIN الفوري بالأسفل");
       } finally {
         btnSendResetEmail.disabled = false;
-        btnSendResetEmail.textContent = "📩 إرسال رابط الاسترجاع للبريد";
+        btnSendResetEmail.textContent = "📩 إرسال رابط استعادة كلمة المرور";
       }
     };
   }

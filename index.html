@@ -1456,49 +1456,56 @@
 
   <!-- نافذة استرجاع كلمة المرور (Forgot Password Modal) -->
   <div class="modal-overlay" id="modal-forgot-password">
-    <div class="modal-card" style="max-width: 450px;">
+    <div class="modal-card" style="max-width: 440px;">
       <div class="modal-header">
         <div>
-          <h3 style="color: var(--primary); display: flex; align-items: center; gap: 0.45rem;">
-            <span>🔑</span> استرجاع كلمة المرور
+          <h3 style="color: #ffffff; display: flex; align-items: center; gap: 0.45rem;">
+            <span>🔑</span> استعادة كلمة المرور
           </h3>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.15rem;">
-            اختر طريقة الاسترجاع الأنسب لك للدخول لحسابك
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">
+            إعادة تعيين كلمة المرور لحساب المدير
           </p>
         </div>
         <button class="close-btn" id="btn-close-forgot-pwd">&times;</button>
       </div>
 
       <div class="modal-scrollable-body" style="padding: 1.25rem;">
-        <!-- طريقة 1: إرسال رابط التعيين عبر البريد الإلكتروني -->
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; margin-bottom: 1.15rem;">
-          <h4 style="font-size: 0.9rem; color: #1e293b; margin-bottom: 0.4rem; font-weight: 800; display: flex; align-items: center; gap: 0.35rem;">
-            <span>📧</span> 1. إرسال رابط الاسترجاع للبريد:
-          </h4>
-          <p style="font-size: 0.78rem; color: #64748b; margin-bottom: 0.75rem; line-height: 1.5;">
-            أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً مباشراً لتعيين كلمة مرور جديدة.
-          </p>
-          <input type="email" id="forgot-pwd-email" class="select-styled" style="width: 100%; direction: ltr; text-align: left; margin-bottom: 0.65rem;" placeholder="name@example.com">
-          <button type="button" id="btn-send-reset-email" class="btn btn-primary" style="width: 100%; font-size: 0.85rem; font-weight: 800; padding: 0.6rem;">
-            📩 إرسال رابط الاسترجاع للبريد
+        <!-- نموذج إرسال الرابط للبريد -->
+        <div id="section-reset-via-email">
+          <div style="margin-bottom: 1rem;">
+            <label style="font-size: 0.82rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.35rem;">✉️ البريد الإلكتروني المسجل:</label>
+            <input type="email" id="forgot-pwd-email" class="select-styled" style="width: 100%; direction: ltr; text-align: left;" placeholder="name@example.com" required>
+          </div>
+
+          <button type="button" id="btn-send-reset-email" class="btn btn-primary" style="width: 100%; font-size: 0.9rem; font-weight: 800; padding: 0.7rem; margin-bottom: 0.85rem;">
+            📩 إرسال رابط استعادة كلمة المرور
           </button>
+
+          <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.65rem 0.85rem; font-size: 0.76rem; color: #94a3b8; line-height: 1.5; margin-bottom: 0.5rem;">
+            💡 <strong style="color: #38bdf8;">تنبيه هام:</strong> يصل الرابط من جوجل (<span style="direction: ltr; display: inline-block;">noreply@gam3eyaty.firebaseapp.com</span>). إذا لم تجده في صندوق الوارد، يُرجى مراجعة مجلد <strong>الرسائل غير المرغوب فيها (Spam)</strong>.
+          </div>
         </div>
 
-        <!-- طريقة 2: الاسترجاع الفوري برمز المدير (Master PIN) -->
-        <div style="background: #fefce8; border: 1px solid #fde047; border-radius: 12px; padding: 1rem;">
-          <h4 style="font-size: 0.9rem; color: #854d0e; margin-bottom: 0.4rem; font-weight: 800; display: flex; align-items: center; gap: 0.35rem;">
-            <span>⚡</span> 2. تعيين فوري برمز المدير السري (PIN):
-          </h4>
-          <p style="font-size: 0.78rem; color: #a16207; margin-bottom: 0.75rem; line-height: 1.5;">
-            إذا كنت تحفظ رمز PIN للمدير (الافتراضي: 1234)، يمكنك كتابة كلمة مرور جديدة وتعيينها فوراً الآن بدون انتظار البريد.
-          </p>
-          <div style="margin-bottom: 0.65rem;">
-            <input type="password" id="forgot-pwd-pin" class="select-styled" style="width: 100%; margin-bottom: 0.5rem;" placeholder="رمز PIN للمدير (الافتراضي: 1234)">
-            <input type="password" id="forgot-pwd-new-pass" class="select-styled" style="width: 100%;" placeholder="كلمة المرور الجديدة (6 خانات فأكثر)">
-          </div>
-          <button type="button" id="btn-reset-with-pin" class="btn btn-gold" style="width: 100%; font-size: 0.85rem; font-weight: 800; padding: 0.6rem;">
-            🔓 حفظ وتعيين كلمة المرور الجديدة فوراً
+        <!-- رابط بديل أنيق للتعيين الفوري برمز PIN -->
+        <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 0.85rem; margin-top: 0.85rem; text-align: center;">
+          <button type="button" id="btn-toggle-pin-reset" style="background: none; border: none; color: #fbbf24; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0.25rem 0.5rem;">
+            ⚡ أو التعيين الفوري برمز PIN (بدون انتظار الإيميل)
           </button>
+
+          <!-- قسم التعيين بـ PIN (مخفي افتراضياً لعدم التشويش) -->
+          <div id="section-reset-via-pin" style="display: none; margin-top: 0.85rem; text-align: right; background: rgba(251, 191, 36, 0.07); border: 1px solid rgba(251, 191, 36, 0.25); border-radius: 10px; padding: 0.85rem;">
+            <div style="margin-bottom: 0.65rem;">
+              <label style="font-size: 0.8rem; font-weight: 700; color: #fbbf24; display: block; margin-bottom: 0.25rem;">رمز PIN للمدير:</label>
+              <input type="password" id="forgot-pwd-pin" class="select-styled" style="width: 100%; direction: ltr; text-align: left;" placeholder="الافتراضي: 1234">
+            </div>
+            <div style="margin-bottom: 0.75rem;">
+              <label style="font-size: 0.8rem; font-weight: 700; color: #e2e8f0; display: block; margin-bottom: 0.25rem;">كلمة المرور الجديدة:</label>
+              <input type="password" id="forgot-pwd-new-pass" class="select-styled" style="width: 100%;" placeholder="6 خانات أو أكثر">
+            </div>
+            <button type="button" id="btn-reset-with-pin" class="btn btn-gold" style="width: 100%; font-size: 0.86rem; font-weight: 800; padding: 0.65rem;">
+              🔓 حفظ وتعيين كلمة المرور فوراً
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1515,7 +1522,7 @@
   <script src="firebase-service.js"></script>
 
   <!-- ملفات بيانات ونظام التشغيل -->
-  <script src="data.js?v=3.5"></script>
-  <script src="app.js?v=3.5"></script>
+  <script src="data.js?v=3.6"></script>
+  <script src="app.js?v=3.6"></script>
 </body>
 </html>
