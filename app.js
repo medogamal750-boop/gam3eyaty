@@ -3164,6 +3164,14 @@ function attachEventListeners() {
     };
   }
 
+  const btnEnterDashActive = document.getElementById("btn-enter-dashboard-active");
+  if (btnEnterDashActive) {
+    btnEnterDashActive.onclick = () => {
+      closeModal("modal-manager-auth");
+      updateView();
+    };
+  }
+
   const btnOpenProfileFromAuth = document.getElementById("btn-open-profile-from-auth");
   if (btnOpenProfileFromAuth) {
     btnOpenProfileFromAuth.onclick = () => {
@@ -3439,15 +3447,22 @@ function attachEventListeners() {
   const btnOpenMgrAuth = document.getElementById("btn-open-manager-auth");
   if (btnOpenMgrAuth) {
     btnOpenMgrAuth.onclick = () => {
-      // تحديث شريط الحساب النشط داخل النافذة
-      const statusBar = document.getElementById("mgr-active-status-bar");
-      const statusName = document.getElementById("mgr-active-status-name");
+      // إذا كان المدير مسجل دخوله بالفعل، نفتح له لوحة التحكم والإعدادات مباشرة!
       if (appState.currentManager) {
-        if (statusBar) statusBar.style.display = "flex";
-        if (statusName) statusName.textContent = `${appState.currentManager.displayName || appState.currentManager.email || 'المدير'} (${appState.currentManager.email || appState.currentManager.phone || 'حساب مستقل'})`;
-      } else {
-        if (statusBar) statusBar.style.display = "none";
+        openSettingsModal();
+        return;
       }
+
+      // إذا لم يكن مسجلاً، نفتح نافذة تسجيل الدخول العادية
+      const statusBar = document.getElementById("mgr-active-status-bar");
+      if (statusBar) statusBar.style.display = "none";
+      const tabsRow = document.querySelector(".auth-tabs-row");
+      if (tabsRow) tabsRow.style.display = "flex";
+      const formLogin = document.getElementById("form-manager-login");
+      if (formLogin) formLogin.style.display = "block";
+      const formReg = document.getElementById("form-manager-register");
+      if (formReg) formReg.style.display = "none";
+
       openModal("modal-manager-auth");
     };
   }
@@ -3997,6 +4012,25 @@ window.openSharedSharesDemo = function() {
 function openModal(modalId) {
   if (modalId === "modal-login") {
     modalId = "modal-manager-auth";
+  }
+  if (modalId === "modal-manager-auth") {
+    const statusBar = document.getElementById("mgr-active-status-bar");
+    const statusName = document.getElementById("mgr-active-status-name");
+    const tabsRow = document.querySelector(".auth-tabs-row");
+    const formLogin = document.getElementById("form-manager-login");
+    const formReg = document.getElementById("form-manager-register");
+    if (appState.currentManager) {
+      if (statusBar) statusBar.style.display = "flex";
+      if (statusName) statusName.textContent = `${appState.currentManager.displayName || 'المدير'} (${appState.currentManager.email || appState.currentManager.phone || 'حساب نشط'})`;
+      if (tabsRow) tabsRow.style.display = "none";
+      if (formLogin) formLogin.style.display = "none";
+      if (formReg) formReg.style.display = "none";
+    } else {
+      if (statusBar) statusBar.style.display = "none";
+      if (tabsRow) tabsRow.style.display = "flex";
+      if (formLogin) formLogin.style.display = "block";
+      if (formReg) formReg.style.display = "none";
+    }
   }
   const el = document.getElementById(modalId);
   if (el) el.classList.add("active");

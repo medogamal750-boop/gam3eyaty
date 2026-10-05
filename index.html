@@ -1358,16 +1358,22 @@
       </div>
 
       <!-- شريط تنبيه الحساب النشط حالياً -->
-      <div id="mgr-active-status-bar" style="display: none; background: rgba(6, 78, 59, 0.4); border: 1px solid #00ff88; border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-        <div style="font-size: 0.88rem; color: #f8fafc;">
-          🟢 <strong>الحساب النشط:</strong> <span id="mgr-active-status-name" style="color: #00ff88; font-weight: 800;">مدير مسجل</span>
+      <div id="mgr-active-status-bar" style="display: none; background: linear-gradient(135deg, rgba(6, 78, 59, 0.35), rgba(15, 23, 42, 0.7)); border: 1px solid rgba(0, 255, 136, 0.4); border-radius: 14px; padding: 1.25rem 1rem; margin-bottom: 1.25rem; text-align: center; flex-direction: column; gap: 0.85rem;">
+        <div style="font-size: 1.05rem; font-weight: 800; color: #f8fafc;">
+          🟢 أنت مسجل الدخول حالياً
         </div>
-        <div style="display: flex; gap: 0.4rem; align-items: center;">
-          <button type="button" id="btn-open-profile-from-auth" class="btn btn-sm btn-gold" style="font-size: 0.76rem; font-weight: 800;">
-            ✏️ تعديل البريد وكلمة المرور
+        <div style="font-size: 0.9rem; color: #94a3b8;">
+          الحساب النشط: <strong id="mgr-active-status-name" style="color: #00ff88; font-weight: 800;">مدير مسجل</strong>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 0.35rem;">
+          <button type="button" id="btn-enter-dashboard-active" class="btn btn-sm btn-primary" style="font-size: 0.85rem; font-weight: 800; padding: 0.55rem 1.1rem;">
+            🚀 المتابعة للجمعيات
           </button>
-          <button type="button" id="btn-logout-current-mgr" class="btn btn-sm btn-outline" style="font-size: 0.76rem; color: #fca5a5; border-color: rgba(244, 63, 94, 0.4); padding: 0.3rem 0.65rem; font-weight: 800;">
-            🚪 خروج
+          <button type="button" id="btn-open-profile-from-auth" class="btn btn-sm btn-gold" style="font-size: 0.85rem; font-weight: 800; padding: 0.55rem 1.1rem;">
+            ⚙️ لوحة التحكم والإعدادات
+          </button>
+          <button type="button" id="btn-logout-current-mgr" class="btn btn-sm btn-outline" style="font-size: 0.85rem; color: #fca5a5; border-color: rgba(244, 63, 94, 0.4); padding: 0.55rem 1.1rem; font-weight: 800;">
+            🚪 تسجيل الخروج
           </button>
         </div>
       </div>
@@ -1529,7 +1535,7 @@
   <script src="firebase-service.js"></script>
 
   <!-- ملفات بيانات ونظام التشغيل -->
-  <script src="data.js?v=3.7"></script>
-  <script src="app.js?v=3.7"></script>
+  <script src="data.js?v=3.8"></script>
+  <script src="app.js?v=3.8"></script>
 </body>
 </html>
