@@ -3320,9 +3320,9 @@ function attachEventListeners() {
   }
 
   // زر إرسال رابط استعادة كلمة المرور للإيميل
-  const btnSendResetEmail = document.getElementById("btn-send-pass-reset-from-profile");
-  if (btnSendResetEmail) {
-    btnSendResetEmail.onclick = async () => {
+  const btnSendProfileResetEmail = document.getElementById("btn-send-pass-reset-from-profile");
+  if (btnSendProfileResetEmail) {
+    btnSendProfileResetEmail.onclick = async () => {
       const emailInput = document.getElementById("mgr-profile-email");
       const email = emailInput ? emailInput.value.trim() : "";
       if (!email || !email.includes("@")) {
@@ -3331,14 +3331,14 @@ function attachEventListeners() {
       }
       if (confirm(`هل ترغب في إرسال رابط استعادة كلمة المرور إلى البريد: (${email})؟`)) {
         try {
-          btnSendResetEmail.textContent = "⏳ جاري الإرسال...";
+          btnSendProfileResetEmail.textContent = "⏳ جاري الإرسال...";
           await FirebaseService.sendPasswordResetEmail(email);
           alert(`تم إرسال رابط تعيين كلمة المرور إلى بريدك (${email}) بنجاح! تفقد صندوق الوارد أو البريد غير الهام (Spam).`);
           showToast("تم إرسال رابط استعادة كلمة المرور ✉️");
         } catch(err) {
           alert("تعذر إرسال الرابط: " + (err.message || "حدث خطأ"));
         } finally {
-          btnSendResetEmail.textContent = "إرسال رابط استعادة للإيميل ✉️";
+          btnSendProfileResetEmail.textContent = "إرسال رابط استعادة للإيميل ✉️";
         }
       }
     };
