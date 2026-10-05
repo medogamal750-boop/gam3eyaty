@@ -1615,12 +1615,10 @@ function getPortalLinkForMember(memberName, phone, autoLogin = false) {
   const pin = p ? p.pin : "";
   const resolvedPhone = cleanPhone || (p ? p.phone : "");
 
-  let baseUrl;
-  if (appData.publishedUrl && appData.publishedUrl.startsWith('http')) {
+  let baseUrl = "https://gam3eyaty.netlify.app";
+  if (appData && appData.publishedUrl && appData.publishedUrl.startsWith('http')) {
     baseUrl = appData.publishedUrl.replace(/\/+$/, '').replace(/\/index\.html$/i, '');
-  } else if (window.location.protocol === 'file:') {
-    baseUrl = window.location.href.split('?')[0];
-  } else {
+  } else if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
     baseUrl = (window.location.origin + window.location.pathname).replace(/\/+$/, '').replace(/\/index\.html$/i, '');
   }
 

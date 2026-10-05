@@ -11,6 +11,7 @@ const INITIAL_DATA = {
     "nanoseconds": 167000000
   },
   "dataVersion": "2026.10.05_v3.3",
+  "publishedUrl": "https://gam3eyaty.netlify.app",
   "adminPin": "1234",
   "pinsSecuredV2": true,
   "registeredMembers": [
