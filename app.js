@@ -835,8 +835,7 @@ function updateView() {
       roleBadge.style.display = "none";
     }
     if (toggleBtn) {
-      toggleBtn.style.display = "inline-flex";
-      toggleBtn.innerHTML = "👥 الانتقال لبوابة المشترك";
+      toggleBtn.style.display = "none";
     }
     if (settingsBtn) {
       settingsBtn.style.display = "inline-flex";
@@ -999,13 +998,27 @@ function renderMatrixTable() {
     if (member.isVacant) {
       nameHtml = `<span class="slot-vacant" onclick="openAssignTurnModal(${index})" title="انقر لتسكين المشترك في هذا الدور"><span class="vacant-pulse">🟢</span> دور متاح (انقر للتسكين)</span>`;
     } else if (member.isShared) {
+      const p1Enc = encodeURIComponent(member.names[0] || "");
+      const p2Enc = encodeURIComponent(member.names[1] || "");
       nameHtml = `
-        <div style="font-weight: 700; color: var(--text-dark);">${member.names[0]} <span style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">(${(member.shares[0] || (gam.shareAmount / 2)).toLocaleString()})</span></div>
-        <div style="margin-top: 3px; font-weight: 700; color: var(--text-dark);">${member.names[1]} <span style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">(${(member.shares[1] || (gam.shareAmount / 2)).toLocaleString()})</span></div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.35rem;">
+          <div style="font-weight: 700; color: var(--text-dark);">${member.names[0]} <span style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">(${(member.shares[0] || (gam.shareAmount / 2)).toLocaleString()})</span></div>
+          <button type="button" class="btn-statement-mini" onclick="openDirectMemberStatement('${p1Enc}')" title="عرض كشف حساب ${member.names[0]}">📜</button>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; margin-top: 3px;">
+          <div style="font-weight: 700; color: var(--text-dark);">${member.names[1]} <span style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">(${(member.shares[1] || (gam.shareAmount / 2)).toLocaleString()})</span></div>
+          <button type="button" class="btn-statement-mini" onclick="openDirectMemberStatement('${p2Enc}')" title="عرض كشف حساب ${member.names[1]}">📜</button>
+        </div>
         <span class="co-member-badge">🤝 شريكان بالسهم</span>
       `;
     } else {
-      nameHtml = `<div><strong>${member.names[0]}</strong></div>`;
+      const pEnc = encodeURIComponent(member.names[0] || "");
+      nameHtml = `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;">
+          <div><strong>${member.names[0]}</strong></div>
+          <button type="button" class="btn-statement-mini" onclick="openDirectMemberStatement('${pEnc}')" title="عرض كشف حساب ${member.names[0]}">📜</button>
+        </div>
+      `;
     }
 
     const payoutMonthName = gam.months[index] ? gam.months[index].name : (member.payoutDate || '-');
@@ -1131,6 +1144,49 @@ window.cyclePaymentStatus = function(memberId, monthKey, subIndex) {
   renderAdminDashboard();
   renderMatrixTable();
   showToast("تم تحديث حالة السداد بنجاح 🔄");
+};
+
+/**
+ * فتح كشف الحساب المعتمد للمشترك مباشرة بنقرة زر واحدة (خاص بالمدير)
+ */
+window.openDirectMemberStatement = function(rawName) {
+  const memberName = decodeURIComponent(rawName || "").trim();
+  if (!memberName) return;
+
+  // إغلاق أي نوافذ منبثقة إن كانت مفتوحة
+  closeModal("modal-members-directory");
+  closeModal("modal-settings");
+
+  const participants = getAllUniqueParticipants();
+  let matched = participants.find(p => (p.name || "").trim() === memberName);
+  if (!matched) {
+    const gam = getCurrentGam();
+    if (gam) {
+      const m = gam.members.find(x => x.names && x.names.some(n => (n || "").trim() === memberName));
+      if (m) {
+        const idx = m.names.findIndex(n => (n || "").trim() === memberName);
+        matched = {
+          name: memberName,
+          phone: (m.phones && m.phones[idx]) || "",
+          code: (m.codes && m.codes[idx]) || "101",
+          pin: (m.pins && m.pins[idx]) || "1234",
+          payoutMethod: (m.payoutMethods && m.payoutMethods[idx]) || "bank",
+          bankName: (m.bankNames && m.bankNames[idx]) || "",
+          iban: (m.ibans && m.ibans[idx]) || ""
+        };
+      }
+    }
+  }
+
+  if (matched) {
+    appState.loggedMember = matched;
+    appState.currentRole = "member";
+    updateView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast(`تم فتح كشف حساب المشترك "${matched.name}" بنجاح 📜`);
+  } else {
+    alert(`تعذر العثور على سجلات المشترك "${memberName}"!`);
+  }
 };
 
 // ==========================================
@@ -1448,6 +1504,19 @@ function renderMemberPortfolio() {
   const formattedDate = `${today.getDate()} ${arabicMonths[today.getMonth()]} ${today.getFullYear()}`;
   document.getElementById("official-statement-date").textContent = formattedDate;
 
+  const logoutBtn = document.getElementById("btn-member-logout");
+  if (logoutBtn) {
+    if (appState.currentManager || appState.isAdminAuthenticated) {
+      logoutBtn.innerHTML = "🔙 العودة لإدارة الجمعيات";
+      logoutBtn.className = "btn btn-primary btn-sm no-print";
+      logoutBtn.title = "العودة إلى لوحة تحكم إدارة الجمعيات";
+    } else {
+      logoutBtn.innerHTML = "🚪 خروج";
+      logoutBtn.className = "btn btn-light btn-sm no-print";
+      logoutBtn.title = "تسجيل الخروج";
+    }
+  }
+
   // 2. تجميع وحساب بيانات الجمعيات التي يشارك بها
   const memberGamEntries = [];
   let totalAllPaid = 0;
@@ -1690,7 +1759,8 @@ function renderDirectoryTable(query) {
       </td>
       <td>${memberGams.join("") || '<span style="color: #94a3b8; font-size: 0.82rem;">غير مسجل بأي دور حالياً</span>'}</td>
       <td style="white-space: nowrap;">
-        <button class="btn btn-sm btn-gold" onclick="copyMagicLink('${encodeURIComponent(p.name)}', '${p.phone}')" title="نسخ الرابط السحري المباشر لكشف الحساب">🔗 نسخ الرابط</button>
+        <button class="btn btn-sm btn-gold" onclick="openDirectMemberStatement('${encodeURIComponent(p.name)}')" title="فتح وعرض كشف الحساب المعتمد لهذا المشترك فوراً">📜 كشف الحساب</button>
+        <button class="btn btn-sm btn-outline" onclick="copyMagicLink('${encodeURIComponent(p.name)}', '${p.phone}')" title="نسخ الرابط المباشر لكشف الحساب">🔗 نسخ الرابط</button>
         <button class="btn btn-sm btn-success" onclick="shareCredentialsWhatsApp('${encodeURIComponent(p.name)}', '${p.phone}', '${p.pin}')" title="إرسال الرابط المباشر وبيانات الدخول عبر واتساب">📲 واتساب</button>
         <button class="btn btn-sm btn-outline" onclick="openEditCredModal('${encodeURIComponent(p.name)}', '${p.phone || ''}', '${p.pin || ''}', '${p.payoutMethod || 'bank'}', '${encodeURIComponent(p.bankName || '')}', '${encodeURIComponent(p.iban || '')}')" title="تعديل بيانات المشترك والحساب البنكي">✏️</button>
       </td>
@@ -2859,14 +2929,20 @@ function attachEventListeners() {
     };
   }
 
-  // تسجيل خروج المشترك
+  // تسجيل خروج المشترك أو العودة للوحة الإدارة إذا كان المدير هو الذي يعاين الكشف
   document.getElementById("btn-member-logout").onclick = () => {
     appState.loggedMember = null;
     try {
       sessionStorage.removeItem("gam_active_member_session");
     } catch(e) {}
-    showToast("تم تسجيل الخروج من بوابة المشترك 🚪");
-    renderMemberSection();
+    if (appState.currentManager || appState.isAdminAuthenticated) {
+      appState.currentRole = "admin";
+      updateView();
+      showToast("تمت العودة للوحة تحكم إدارة الجمعيات 🛡️");
+    } else {
+      showToast("تم تسجيل الخروج من بوابة المشترك 🚪");
+      renderMemberSection();
+    }
   };
 
   // طباعة كشف الحساب المعتمد

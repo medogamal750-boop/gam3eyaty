@@ -863,6 +863,28 @@ body {
   font-size: 0.88rem;
 }
 
+.btn-statement-mini {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0.18rem 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #f8fafc;
+}
+.btn-statement-mini:hover {
+  background: rgba(0, 255, 136, 0.25);
+  border-color: #00ff88;
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.35);
+}
+
 .co-member-badge {
   display: inline-flex;
   align-items: center;
