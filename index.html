@@ -254,91 +254,47 @@
                 ✕
               </button>
 
-              <!-- القائمة المنسدلة المخصصة لجميع الخيارات المتاحة -->
+              <!-- القائمة المنسدلة المخصصة للتصنيفات الرئيسية فقط -->
               <div class="filter-dropdown-menu" id="filter-dropdown-menu">
-                <div class="dropdown-section-title">العرض العام</div>
                 <div class="dropdown-item active" data-filter="all">
                   <div class="dropdown-item-content">
-                    <span>👥</span>
+                    <span style="font-size: 1rem;">👥</span>
                     <span>عرض جميع المشتركين</span>
                   </div>
                   <span class="item-count" id="count-filter-all">0</span>
                 </div>
 
-                <div class="dropdown-section-title">حالة السداد (الشهر الحالي)</div>
                 <div class="dropdown-item" data-filter="unpaid">
                   <div class="dropdown-item-content">
-                    <span>⏳</span>
-                    <span>المتأخرين عن السداد بهذا الشهر</span>
+                    <span style="font-size: 1rem;">⏳</span>
+                    <span>المتأخرين عن السداد</span>
                   </div>
                   <span class="item-count text-danger" id="count-filter-unpaid">0</span>
                 </div>
+
                 <div class="dropdown-item" data-filter="paid">
                   <div class="dropdown-item-content">
-                    <span>✅</span>
-                    <span>المسددين بالكامل لهذا الشهر</span>
+                    <span style="font-size: 1rem;">✅</span>
+                    <span>المسددين لهذا الشهر</span>
                   </div>
                   <span class="item-count text-success" id="count-filter-paid">0</span>
                 </div>
-                <div class="dropdown-item" data-filter="overdue_any">
-                  <div class="dropdown-item-content">
-                    <span>⚠️</span>
-                    <span>متعثرين إجمالاً (أي شهر متأخر)</span>
-                  </div>
-                  <span class="item-count text-warning" id="count-filter-overdue-any">0</span>
-                </div>
 
-                <div class="dropdown-section-title">حالة استلام الجمعية (القبض)</div>
                 <div class="dropdown-item" data-filter="payout_current">
                   <div class="dropdown-item-content">
-                    <span>👑</span>
+                    <span style="font-size: 1rem;">👑</span>
                     <span>مستحق القبض هذا الشهر</span>
                   </div>
                   <span class="item-count text-gold" id="count-filter-payout-curr">0</span>
-                </div>
-                <div class="dropdown-item" data-filter="payout_done">
-                  <div class="dropdown-item-content">
-                    <span>🎁</span>
-                    <span>من استلموا الجمعية (الأدوار المقبوضة)</span>
-                  </div>
-                  <span class="item-count" id="count-filter-payout-done">0</span>
-                </div>
-                <div class="dropdown-item" data-filter="payout_pending">
-                  <div class="dropdown-item-content">
-                    <span>🕒</span>
-                    <span>المتبقين للاستلام (الأدوار القادمة)</span>
-                  </div>
-                  <span class="item-count" id="count-filter-payout-pending">0</span>
-                </div>
-
-                <div class="dropdown-section-title">تصنيف ونوع الأدوار</div>
-                <div class="dropdown-item" data-filter="vacant">
-                  <div class="dropdown-item-content">
-                    <span>🟢</span>
-                    <span>الأدوار الشاغرة (المتاحة للتسكين)</span>
-                  </div>
-                  <span class="item-count text-info" id="count-filter-vacant">0</span>
-                </div>
-                <div class="dropdown-item" data-filter="shared">
-                  <div class="dropdown-item-content">
-                    <span>🤝</span>
-                    <span>الأسهم المشتركة (شريكان بالسهم)</span>
-                  </div>
-                  <span class="item-count" id="count-filter-shared">0</span>
                 </div>
               </div>
 
               <!-- عنصر select المخفي للتوافق البرمجي -->
               <select id="filter-status" style="display: none;">
                 <option value="all">عرض جميع المشتركين</option>
-                <option value="unpaid">المتأخرين فقط بهذا الشهر</option>
-                <option value="paid">الذين سددوا فقط</option>
-                <option value="overdue_any">متعثرين إجمالاً</option>
+                <option value="unpaid">المتأخرين عن السداد</option>
+                <option value="paid">المسددين لهذا الشهر</option>
                 <option value="payout_current">مستحق القبض هذا الشهر</option>
-                <option value="payout_done">من استلموا الجمعية</option>
-                <option value="payout_pending">المتبقين للاستلام</option>
-                <option value="vacant">الأدوار الشاغرة</option>
-                <option value="shared">الأسهم المشتركة</option>
               </select>
             </div>
           </div>

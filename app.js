@@ -1000,25 +1000,8 @@ function renderMatrixTable() {
       if (member.isVacant || !currentMonthStatuses.includes("unpaid")) return;
     } else if (filter === "paid") {
       if (member.isVacant || !currentMonthStatuses.includes("paid")) return;
-    } else if (filter === "overdue_any") {
-      if (member.isVacant) return;
-      let hasAnyUnpaid = false;
-      Object.keys(member.payments || {}).forEach(mk => {
-        if ((member.payments[mk] || []).includes("unpaid")) hasAnyUnpaid = true;
-      });
-      if (!hasAnyUnpaid) return;
     } else if (filter === "payout_current") {
       if (member.turnMonth !== appState.currentMonthKey) return;
-    } else if (filter === "payout_done") {
-      const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
-      if (memTurnIdx < 0 || memTurnIdx >= curMonthIdx) return;
-    } else if (filter === "payout_pending") {
-      const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
-      if (memTurnIdx < 0 || memTurnIdx <= curMonthIdx) return;
-    } else if (filter === "vacant") {
-      if (!member.isVacant) return;
-    } else if (filter === "shared") {
-      if (!member.isShared) return;
     }
 
     renderedCount++;
@@ -2984,58 +2967,32 @@ function openWhatsAppModal() {
 
 const filterLabels = {
   all: "عرض جميع المشتركين",
-  unpaid: "المتأخرين بهذا الشهر",
-  paid: "المسددين بالكامل",
-  overdue_any: "متعثرين إجمالاً",
-  payout_current: "مستحق القبض هذا الشهر",
-  payout_done: "من استلموا الجمعية",
-  payout_pending: "المتبقين للاستلام",
-  vacant: "الأدوار الشاغرة",
-  shared: "الأسهم المشتركة"
+  unpaid: "المتأخرين عن السداد",
+  paid: "المسددين لهذا الشهر",
+  payout_current: "مستحق القبض هذا الشهر"
 };
 
 function updateFilterDropdownCounts() {
   const gam = getCurrentGam();
   if (!gam) return;
   const monthKey = appState.currentMonthKey;
-  const curMonthIdx = gam.months.findIndex(m => m.key === monthKey);
 
   let counts = {
     all: gam.members.length,
     unpaid: 0,
     paid: 0,
-    overdue_any: 0,
-    payout_current: 0,
-    payout_done: 0,
-    payout_pending: 0,
-    vacant: 0,
-    shared: 0
+    payout_current: 0
   };
 
   gam.members.forEach((member) => {
-    if (member.isVacant) counts.vacant++;
-    if (member.isShared) counts.shared++;
-
     const currentStatuses = member.payments[monthKey] || [];
     if (!member.isVacant) {
       if (currentStatuses.includes("unpaid")) counts.unpaid++;
       if (currentStatuses.includes("paid")) counts.paid++;
-
-      let hasAnyUnpaid = false;
-      Object.keys(member.payments || {}).forEach(mk => {
-        if ((member.payments[mk] || []).includes("unpaid")) hasAnyUnpaid = true;
-      });
-      if (hasAnyUnpaid) counts.overdue_any++;
     }
 
     if (member.turnMonth === monthKey) {
       counts.payout_current++;
-    }
-
-    const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
-    if (memTurnIdx >= 0) {
-      if (memTurnIdx < curMonthIdx) counts.payout_done++;
-      else if (memTurnIdx > curMonthIdx) counts.payout_pending++;
     }
   });
 
@@ -3047,12 +3004,7 @@ function updateFilterDropdownCounts() {
   setEl("count-filter-all", counts.all);
   setEl("count-filter-unpaid", counts.unpaid);
   setEl("count-filter-paid", counts.paid);
-  setEl("count-filter-overdue-any", counts.overdue_any);
   setEl("count-filter-payout-curr", counts.payout_current);
-  setEl("count-filter-payout-done", counts.payout_done);
-  setEl("count-filter-payout-pending", counts.payout_pending);
-  setEl("count-filter-vacant", counts.vacant);
-  setEl("count-filter-shared", counts.shared);
 
   const curFilter = appState.statusFilter || "all";
   const activeCountEl = document.getElementById("filter-active-count");
