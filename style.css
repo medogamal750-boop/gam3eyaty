@@ -2009,7 +2009,7 @@ body {
   flex-wrap: wrap;
   font-size: 0.84rem;
   color: #cbd5e1;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.45rem;
 }
 
 .footer-creator-badge strong {
@@ -2017,16 +2017,61 @@ body {
   font-weight: 800;
 }
 
-.footer-contact-link {
-  color: #cbd5e1;
+/* شارات التواصل ثلاثية الأبعاد والتفاعلية */
+.footer-contact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
   text-decoration: none;
-  font-weight: 600;
-  transition: color 0.2s ease;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 
+    0 3px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  cursor: pointer;
 }
 
-.footer-contact-link:hover {
+.footer-contact-pill .contact-svg-icon {
+  flex-shrink: 0;
+  transition: transform 0.22s ease;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+.footer-contact-pill:hover {
+  transform: translateY(-2px) scale(1.03);
   color: #ffffff;
-  text-decoration: underline;
+}
+
+.footer-contact-pill:hover .contact-svg-icon {
+  transform: scale(1.15) rotate(3deg);
+}
+
+.footer-contact-pill:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* تخصيص زر الواتساب ثلاثي الأبعاد */
+.footer-contact-pill.pill-whatsapp:hover {
+  background: rgba(37, 211, 102, 0.16);
+  border-color: rgba(37, 211, 102, 0.55);
+  box-shadow: 
+    0 6px 16px rgba(37, 211, 102, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
+}
+
+/* تخصيص زر الجيميل ثلاثي الأبعاد */
+.footer-contact-pill.pill-gmail:hover {
+  background: rgba(234, 67, 53, 0.15);
+  border-color: rgba(234, 67, 53, 0.5);
+  box-shadow: 
+    0 6px 16px rgba(234, 67, 53, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
 }
 
 .footer-copy-text {
