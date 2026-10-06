@@ -1000,8 +1000,6 @@ function renderMatrixTable() {
       if (member.isVacant || !currentMonthStatuses.includes("unpaid")) return;
     } else if (filter === "paid") {
       if (member.isVacant || !currentMonthStatuses.includes("paid")) return;
-    } else if (filter === "payout_current") {
-      if (member.turnMonth !== appState.currentMonthKey) return;
     }
 
     renderedCount++;
@@ -2968,8 +2966,7 @@ function openWhatsAppModal() {
 const filterLabels = {
   all: "عرض جميع المشتركين",
   unpaid: "المتأخرين عن السداد",
-  paid: "المسددين لهذا الشهر",
-  payout_current: "مستحق القبض هذا الشهر"
+  paid: "المسددين لهذا الشهر"
 };
 
 function updateFilterDropdownCounts() {
@@ -2980,8 +2977,7 @@ function updateFilterDropdownCounts() {
   let counts = {
     all: gam.members.length,
     unpaid: 0,
-    paid: 0,
-    payout_current: 0
+    paid: 0
   };
 
   gam.members.forEach((member) => {
@@ -2989,10 +2985,6 @@ function updateFilterDropdownCounts() {
     if (!member.isVacant) {
       if (currentStatuses.includes("unpaid")) counts.unpaid++;
       if (currentStatuses.includes("paid")) counts.paid++;
-    }
-
-    if (member.turnMonth === monthKey) {
-      counts.payout_current++;
     }
   });
 
@@ -3004,7 +2996,6 @@ function updateFilterDropdownCounts() {
   setEl("count-filter-all", counts.all);
   setEl("count-filter-unpaid", counts.unpaid);
   setEl("count-filter-paid", counts.paid);
-  setEl("count-filter-payout-curr", counts.payout_current);
 
   const curFilter = appState.statusFilter || "all";
   const activeCountEl = document.getElementById("filter-active-count");
