@@ -1568,11 +1568,12 @@ function renderMemberPortfolio() {
       const matchIndex = m.names.findIndex(n => n.trim() === member.name.trim());
       if (matchIndex !== -1) {
         const isShared = m.isShared;
-        const myShare = m.shares[matchIndex] || (gam.shareAmount / (isShared ? 2 : 1));
+        const myShare = (m.shares && m.shares[matchIndex]) || (gam.shareAmount / (isShared ? 2 : 1)) || 0;
         const partnerName = isShared ? m.names[matchIndex === 0 ? 1 : 0] : null;
-        const totalMonths = gam.months.length;
+        const totalMonths = (gam.months && gam.months.length) || gam.totalMonths || 1;
         const totalObligation = myShare * totalMonths;
-        const payoutAmount = isShared ? (gam.totalPayout / 2) : gam.totalPayout;
+        const totalPayoutVal = gam.totalPayout || (gam.shareAmount * ((gam.members && gam.members.length) || totalMonths || 1)) || 0;
+        const payoutAmount = isShared ? (totalPayoutVal / 2) : totalPayoutVal;
 
         let gamPaid = 0;
         let paidMonthsCount = 0;
@@ -1735,18 +1736,18 @@ function renderMemberPortfolio() {
             ${entry.partnerName ? `<span class="tag-partner">🤝 نصف سهم (مع ${entry.partnerName})</span>` : `<span class="tag-full">🌟 سهم كامل</span>`}
           </div>
         </td>
-        <td class="col-num"><strong>${entry.myShare.toLocaleString()} ${curCurrency}</strong></td>
+        <td class="col-num"><strong>${(entry.myShare || 0).toLocaleString()} ${curCurrency}</strong></td>
         <td>
-          <div class="turn-meta-val">الدور: <strong>(${m.turn})</strong> • ${payoutName}</div>
-          <div class="payout-sub-meta">مبلغ القبض: <strong>${entry.payoutAmount.toLocaleString()} ${curCurrency}</strong> ${payoutStatusBadge}</div>
+          <div class="turn-meta-val">الدور: <strong>(${m.turn || '-'})</strong> • ${payoutName || '-'}</div>
+          <div class="payout-sub-meta">مبلغ القبض: <strong>${(entry.payoutAmount || 0).toLocaleString()} ${curCurrency}</strong> ${payoutStatusBadge}</div>
         </td>
         <td class="col-num col-success">
-          <strong>${entry.gamPaid.toLocaleString()} ${curCurrency}</strong>
-          <div class="col-subtext">(${entry.paidMonthsCount} من ${entry.totalMonthsCount} شهر)</div>
+          <strong>${(entry.gamPaid || 0).toLocaleString()} ${curCurrency}</strong>
+          <div class="col-subtext">(${entry.paidMonthsCount || 0} من ${entry.totalMonthsCount || 0} شهر)</div>
         </td>
         <td class="col-num col-danger">
-          <strong>${entry.gamRemaining.toLocaleString()} ${curCurrency}</strong>
-          <div class="col-subtext">(${entry.remainingMonthsCount} شهر متبقي)</div>
+          <strong>${(entry.gamRemaining || 0).toLocaleString()} ${curCurrency}</strong>
+          <div class="col-subtext">(${entry.remainingMonthsCount || 0} شهر متبقي)</div>
         </td>
         <td class="col-center">${curStBadge}</td>
         <td class="col-center">
