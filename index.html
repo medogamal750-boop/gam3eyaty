@@ -62,9 +62,9 @@
       </div>
 
       <div class="header-controls">
-        <!-- زر تسجيل الدخول للمدير في الزاوية العلوية (Header Corner) -->
+        <!-- زر حساب المدير والقائمة المنسدلة الشاملة (Manager Profile & Dropdown Menu) -->
         <div id="cloud-manager-badge" class="cloud-manager-wrapper">
-          <button type="button" id="btn-open-manager-auth" class="btn btn-light btn-cloud-auth" title="تسجيل الدخول كمدير أو إنشاء حساب جديد">
+          <button type="button" id="btn-open-manager-auth" class="btn btn-light btn-cloud-auth" title="حساب المدير وإعدادات النظام">
             <span id="cloud-status-icon">
               <svg class="icon-3d icon-float-2" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                 <defs>
@@ -92,7 +92,53 @@
               </svg>
             </span>
             <span id="cloud-manager-name">تسجيل دخول المدير</span>
+            <span id="cloud-dropdown-chevron" style="display: none; font-size: 0.72rem; margin-right: 2px;">▾</span>
           </button>
+
+          <!-- القائمة المنسدلة الاحترافية للمدير (Manager Dropdown Menu) -->
+          <div id="mgr-profile-dropdown" class="profile-dropdown-menu" style="display: none;">
+            <div class="dropdown-header">
+              <div class="dropdown-user-name" id="dropdown-user-name">المدير العام</div>
+              <div class="dropdown-user-role">لوحة إدارة الجمعيات</div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" id="menu-item-dashboard">
+              <span class="dropdown-icon">📊</span>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-title">لوحة إدارة الجمعيات</span>
+                <span class="dropdown-item-desc">عرض ومتابعة الجمعيات النشطة</span>
+              </div>
+            </button>
+            <button type="button" class="dropdown-item" id="menu-item-profile">
+              <span class="dropdown-icon">👤</span>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-title">الملف الشخصي وكلمة المرور</span>
+                <span class="dropdown-item-desc">تعديل الاسم، البريد، وتغيير الرمز</span>
+              </div>
+            </button>
+            <button type="button" class="dropdown-item" id="menu-item-directory">
+              <span class="dropdown-icon">👥</span>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-title">دليل المشتركين المعتمد</span>
+                <span class="dropdown-item-desc">سجلات الهواتف والبحث والأكواد</span>
+              </div>
+            </button>
+            <button type="button" class="dropdown-item" id="menu-item-archives">
+              <span class="dropdown-icon">🗄️</span>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-title">أرشيف الجمعيات السابقة</span>
+                <span class="dropdown-item-desc">مراجعة الجمعيات المكتملة</span>
+              </div>
+              <span class="dropdown-badge" id="dropdown-archive-badge">0</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item dropdown-item-danger" id="menu-item-logout">
+              <span class="dropdown-icon">🚪</span>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-title">تسجيل الخروج</span>
+              </div>
+            </button>
+          </div>
         </div>
 
         <span id="current-role-badge" class="role-badge role-admin" style="display: none;">
@@ -106,10 +152,6 @@
 
         <button id="btn-cloud-sync-manual" class="btn btn-gold" title="مزامنة ونشر الجمعيات في السحابة فوراً" style="display: none; font-size: 0.8rem; font-weight: 700;">
           ☁️ مزامنة السحابة
-        </button>
-
-        <button id="btn-admin-settings" class="btn btn-light" title="لوحة التحكم والإعدادات" style="display: none;">
-          ⚙️ لوحة التحكم
         </button>
       </div>
     </div>

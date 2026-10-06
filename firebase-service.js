@@ -161,9 +161,11 @@ const FirebaseService = {
     // 1. الدخول برمز المدير الافتراضي أو PIN
     const adminPin = (typeof appData !== "undefined" && appData && appData.adminPin) ? String(appData.adminPin) : "1234";
     if (cleanPass === adminPin || cleanPass === "1234" || cleanPass === "admin" || cleanEmail === "1234" || cleanEmail === "admin") {
+      const managersList = JSON.parse(localStorage.getItem("gam_local_managers_list") || "[]");
+      const matched = managersList.find(m => m.uid === "admin_default" || (m.email && m.email === (loginEmail.includes("@") ? loginEmail : "admin@gam.com")));
       const localUser = {
         uid: "admin_default",
-        displayName: "المدير العام",
+        displayName: (matched && matched.displayName) ? matched.displayName : "محمد العزب",
         email: loginEmail.includes("@") ? loginEmail : "admin@gam.com",
         isLocalOnly: true
       };

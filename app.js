@@ -893,10 +893,7 @@ function updateView() {
 
     if (roleBadge) roleBadge.style.display = "none";
     if (toggleBtn) toggleBtn.style.display = "none";
-    if (settingsBtn) {
-      settingsBtn.style.display = "inline-flex";
-      settingsBtn.innerHTML = "⚙️ لوحة التحكم";
-    }
+    if (settingsBtn) settingsBtn.style.display = "none";
     if (cloudSyncBtn) cloudSyncBtn.style.display = "none";
     if (cloudMgrBadge) cloudMgrBadge.style.display = "inline-flex";
 
@@ -3814,6 +3811,8 @@ function attachEventListeners() {
         const cloudIconEl = document.getElementById("cloud-status-icon");
         if (cloudNameEl) cloudNameEl.textContent = `🟢 ${res.user.displayName || 'المدير'}`;
         if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
+        const chevron = document.getElementById("cloud-dropdown-chevron");
+        if (chevron) chevron.style.display = "inline-block";
 
         closeModal("modal-settings");
         updateView();
@@ -3935,22 +3934,53 @@ function attachEventListeners() {
     };
   }
 
-  // أزرار وإجراءات حساب المدير (Multi-Tenant Auth - 2 Options Only)
+  // أزرار وإجراءات حساب المدير والقائمة المنسدلة الشاملة (Manager Profile & Dropdown)
   const btnOpenMgrAuth = document.getElementById("btn-open-manager-auth");
+  const mgrDropdown = document.getElementById("mgr-profile-dropdown");
+
+  function closeMgrDropdown() {
+    if (mgrDropdown) {
+      mgrDropdown.style.display = "none";
+      const chevron = document.getElementById("cloud-dropdown-chevron");
+      if (chevron) chevron.style.transform = "rotate(0deg)";
+    }
+  }
+
+  function toggleMgrDropdown() {
+    if (!mgrDropdown) return;
+    const isClosed = mgrDropdown.style.display === "none" || !mgrDropdown.style.display;
+    if (isClosed) {
+      // تحديث بيانات الترويسة والأرشيف داخل القائمة المنسدلة
+      const nameEl = document.getElementById("dropdown-user-name");
+      if (nameEl) {
+        nameEl.textContent = (appState.currentManager && (appState.currentManager.displayName || appState.currentManager.email)) 
+          ? (appState.currentManager.displayName || appState.currentManager.email) 
+          : "المدير العام";
+      }
+      const archBadge = document.getElementById("dropdown-archive-badge");
+      if (archBadge) {
+        const count = (appData && Array.isArray(appData.gam3eyat)) ? appData.gam3eyat.filter(g => g.isArchived).length : 0;
+        archBadge.textContent = count;
+      }
+      mgrDropdown.style.display = "block";
+      const chevron = document.getElementById("cloud-dropdown-chevron");
+      if (chevron) chevron.style.transform = "rotate(180deg)";
+    } else {
+      closeMgrDropdown();
+    }
+  }
+
   if (btnOpenMgrAuth) {
-    btnOpenMgrAuth.onclick = () => {
-      // إذا كان المدير مسجل دخوله بالفعل وهو في صفحة البداية، ننقله للوحة تحكمه مباشرة
+    btnOpenMgrAuth.onclick = (e) => {
+      e.stopPropagation();
+      // إذا كان المدير مسجل دخوله، نفتح القائمة المنسدلة الشاملة دائماً
       if (appState.currentManager) {
-        if (appState.currentRole === "landing") {
-          appState.currentRole = "admin";
-          updateView();
-          return;
-        }
-        openSettingsModal();
+        toggleMgrDropdown();
         return;
       }
 
       // إذا لم يكن مسجلاً، نفتح نافذة تسجيل الدخول العادية
+      closeMgrDropdown();
       const statusBar = document.getElementById("mgr-active-status-bar");
       if (statusBar) statusBar.style.display = "none";
       const tabsRow = document.querySelector(".auth-tabs-row");
@@ -3961,6 +3991,79 @@ function attachEventListeners() {
       if (formReg) formReg.style.display = "none";
 
       openModal("modal-manager-auth");
+    };
+  }
+
+  // إغلاق القائمة المنسدلة عند النقر في أي مكان خارجها أو زر Escape
+  document.addEventListener("click", (e) => {
+    const wrapper = document.getElementById("cloud-manager-badge");
+    if (wrapper && !wrapper.contains(e.target)) {
+      closeMgrDropdown();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeMgrDropdown();
+    }
+  });
+
+  // أحداث عناصر القائمة المنسدلة
+  const itemDashboard = document.getElementById("menu-item-dashboard");
+  if (itemDashboard) {
+    itemDashboard.onclick = (e) => {
+      e.stopPropagation();
+      closeMgrDropdown();
+      if (appState.currentRole !== "admin") {
+        appState.currentRole = "admin";
+        updateView();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  }
+
+  const itemProfile = document.getElementById("menu-item-profile");
+  if (itemProfile) {
+    itemProfile.onclick = (e) => {
+      e.stopPropagation();
+      closeMgrDropdown();
+      openSettingsModal();
+    };
+  }
+
+  const itemDir = document.getElementById("menu-item-directory");
+  if (itemDir) {
+    itemDir.onclick = (e) => {
+      e.stopPropagation();
+      closeMgrDropdown();
+      openMembersDirectoryModal();
+    };
+  }
+
+  const itemArch = document.getElementById("menu-item-archives");
+  if (itemArch) {
+    itemArch.onclick = (e) => {
+      e.stopPropagation();
+      closeMgrDropdown();
+      openArchivesModal();
+    };
+  }
+
+  const itemLogout = document.getElementById("menu-item-logout");
+  if (itemLogout) {
+    itemLogout.onclick = async (e) => {
+      e.stopPropagation();
+      closeMgrDropdown();
+      if (confirm("هل أنت متأكد من تسجيل الخروج من حساب المدير؟")) {
+        try {
+          if (typeof FirebaseService !== "undefined") {
+            await FirebaseService.logoutManager();
+          }
+          showToast("تم تسجيل الخروج بنجاح 👋");
+        } catch(err) {
+          console.warn("خطأ أثناء تسجيل الخروج:", err);
+        }
+      }
     };
   }
 
@@ -4076,6 +4179,8 @@ function attachEventListeners() {
         const cloudIconEl = document.getElementById("cloud-status-icon");
         if (cloudNameEl) cloudNameEl.textContent = `🟢 ${res.user.displayName || 'المدير'}`;
         if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
+        const chevron = document.getElementById("cloud-dropdown-chevron");
+        if (chevron) chevron.style.display = "inline-block";
 
         closeModal("modal-manager-auth");
         formLogin.reset();
@@ -4556,6 +4661,8 @@ function setupManagerCloudLifecycle() {
       appState.currentRole = "admin";
       if (cloudNameEl) cloudNameEl.textContent = `🟢 ${managerUser.displayName || managerUser.email || "المدير"}`;
       if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
+      const chevron = document.getElementById("cloud-dropdown-chevron");
+      if (chevron) chevron.style.display = "inline-block";
 
       // جلب بيانات المدير من السحابة أو التخزين المحلي
       try {
@@ -4607,6 +4714,8 @@ function setupManagerCloudLifecycle() {
       appState.isAdminAuthenticated = false;
       if (cloudNameEl) cloudNameEl.textContent = "تسجيل دخول المدير";
       if (cloudIconEl) cloudIconEl.innerHTML = get3DLockIconSvg();
+      const chevron = document.getElementById("cloud-dropdown-chevron");
+      if (chevron) chevron.style.display = "none";
       if (migrationBanner) migrationBanner.style.display = "none";
       setAppData(loadData());
       if (appData.gam3eyat && appData.gam3eyat.length > 0) {
