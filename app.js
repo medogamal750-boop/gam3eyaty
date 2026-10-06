@@ -989,12 +989,39 @@ function renderMatrixTable() {
   thead.innerHTML = headHtml;
 
   tbody.innerHTML = "";
-  const filter = appState.statusFilter;
+  const filter = appState.statusFilter || "all";
+  const curMonthIdx = gam.months.findIndex(m => m.key === appState.currentMonthKey);
+  let renderedCount = 0;
 
   gam.members.forEach((member, index) => {
     const currentMonthStatuses = member.payments[appState.currentMonthKey] || [];
-    if (filter === "unpaid" && !currentMonthStatuses.includes("unpaid")) return;
-    if (filter === "paid" && !currentMonthStatuses.includes("paid")) return;
+    
+    if (filter === "unpaid") {
+      if (member.isVacant || !currentMonthStatuses.includes("unpaid")) return;
+    } else if (filter === "paid") {
+      if (member.isVacant || !currentMonthStatuses.includes("paid")) return;
+    } else if (filter === "overdue_any") {
+      if (member.isVacant) return;
+      let hasAnyUnpaid = false;
+      Object.keys(member.payments || {}).forEach(mk => {
+        if ((member.payments[mk] || []).includes("unpaid")) hasAnyUnpaid = true;
+      });
+      if (!hasAnyUnpaid) return;
+    } else if (filter === "payout_current") {
+      if (member.turnMonth !== appState.currentMonthKey) return;
+    } else if (filter === "payout_done") {
+      const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
+      if (memTurnIdx < 0 || memTurnIdx >= curMonthIdx) return;
+    } else if (filter === "payout_pending") {
+      const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
+      if (memTurnIdx < 0 || memTurnIdx <= curMonthIdx) return;
+    } else if (filter === "vacant") {
+      if (!member.isVacant) return;
+    } else if (filter === "shared") {
+      if (!member.isShared) return;
+    }
+
+    renderedCount++;
 
     const tr = document.createElement("tr");
 
@@ -1062,6 +1089,25 @@ function renderMatrixTable() {
     tr.innerHTML = rowHtml;
     tbody.appendChild(tr);
   });
+
+  if (renderedCount === 0) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td colspan="${4 + gam.months.length}" style="text-align: center; padding: 2.75rem 1rem; color: #94a3b8; font-weight: 700; background: rgba(11, 23, 42, 0.4);">
+        <div style="font-size: 1.6rem; margin-bottom: 0.4rem;">🔍</div>
+        <div style="font-size: 1rem; color: #f8fafc; margin-bottom: 0.25rem;">لا يوجد مشتركون مطابقون لهذا الفلتر</div>
+        <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 0.95rem;">جرّب اختيار تصنيف آخر أو إلغاء التصفية لعرض جميع المشتركين</div>
+        <button type="button" class="btn btn-sm btn-outline" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-size: 0.84rem; font-weight: 700; padding: 0.45rem 1.1rem; border-radius: 8px;" onclick="setFilterStatus('all')">
+          عرض جميع المشتركين
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  if (typeof updateFilterDropdownUI === "function") {
+    updateFilterDropdownUI();
+  }
 
   // تذييل إجمالي كل شهر متوافق مع الأعمدة المثبتة
   let footHtml = `
@@ -2933,11 +2979,190 @@ function openWhatsAppModal() {
 }
 
 // ==========================================
-// 12. ربط مستمعي الأحداث (Event Listeners)
+// 12. ربط مستمعي الأحداث ومكون الفلاتر المتقدم
 // ==========================================
+
+const filterLabels = {
+  all: "عرض جميع المشتركين",
+  unpaid: "المتأخرين بهذا الشهر",
+  paid: "المسددين بالكامل",
+  overdue_any: "متعثرين إجمالاً",
+  payout_current: "مستحق القبض هذا الشهر",
+  payout_done: "من استلموا الجمعية",
+  payout_pending: "المتبقين للاستلام",
+  vacant: "الأدوار الشاغرة",
+  shared: "الأسهم المشتركة"
+};
+
+function updateFilterDropdownCounts() {
+  const gam = getCurrentGam();
+  if (!gam) return;
+  const monthKey = appState.currentMonthKey;
+  const curMonthIdx = gam.months.findIndex(m => m.key === monthKey);
+
+  let counts = {
+    all: gam.members.length,
+    unpaid: 0,
+    paid: 0,
+    overdue_any: 0,
+    payout_current: 0,
+    payout_done: 0,
+    payout_pending: 0,
+    vacant: 0,
+    shared: 0
+  };
+
+  gam.members.forEach((member) => {
+    if (member.isVacant) counts.vacant++;
+    if (member.isShared) counts.shared++;
+
+    const currentStatuses = member.payments[monthKey] || [];
+    if (!member.isVacant) {
+      if (currentStatuses.includes("unpaid")) counts.unpaid++;
+      if (currentStatuses.includes("paid")) counts.paid++;
+
+      let hasAnyUnpaid = false;
+      Object.keys(member.payments || {}).forEach(mk => {
+        if ((member.payments[mk] || []).includes("unpaid")) hasAnyUnpaid = true;
+      });
+      if (hasAnyUnpaid) counts.overdue_any++;
+    }
+
+    if (member.turnMonth === monthKey) {
+      counts.payout_current++;
+    }
+
+    const memTurnIdx = gam.months.findIndex(m => m.key === member.turnMonth);
+    if (memTurnIdx >= 0) {
+      if (memTurnIdx < curMonthIdx) counts.payout_done++;
+      else if (memTurnIdx > curMonthIdx) counts.payout_pending++;
+    }
+  });
+
+  const setEl = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setEl("count-filter-all", counts.all);
+  setEl("count-filter-unpaid", counts.unpaid);
+  setEl("count-filter-paid", counts.paid);
+  setEl("count-filter-overdue-any", counts.overdue_any);
+  setEl("count-filter-payout-curr", counts.payout_current);
+  setEl("count-filter-payout-done", counts.payout_done);
+  setEl("count-filter-payout-pending", counts.payout_pending);
+  setEl("count-filter-vacant", counts.vacant);
+  setEl("count-filter-shared", counts.shared);
+
+  const curFilter = appState.statusFilter || "all";
+  const activeCountEl = document.getElementById("filter-active-count");
+  if (activeCountEl) {
+    activeCountEl.textContent = counts[curFilter] !== undefined ? counts[curFilter] : counts.all;
+  }
+}
+
+function updateFilterDropdownUI() {
+  const curFilter = appState.statusFilter || "all";
+  const labelEl = document.getElementById("filter-current-label");
+  if (labelEl) {
+    labelEl.textContent = filterLabels[curFilter] || "تصفية";
+  }
+
+  const triggerBtn = document.getElementById("btn-toggle-filter-dropdown");
+  const clearBtn = document.getElementById("btn-clear-filter");
+
+  if (triggerBtn) {
+    if (curFilter !== "all") {
+      triggerBtn.classList.add("filter-active-highlight");
+    } else {
+      triggerBtn.classList.remove("filter-active-highlight");
+    }
+  }
+
+  if (clearBtn) {
+    clearBtn.style.display = (curFilter !== "all") ? "flex" : "none";
+  }
+
+  document.querySelectorAll(".filter-dropdown-menu .dropdown-item").forEach(item => {
+    const fVal = item.getAttribute("data-filter");
+    if (fVal === curFilter) {
+      item.classList.add("active");
+    } else {
+      item.classList.remove("active");
+    }
+  });
+
+  updateFilterDropdownCounts();
+}
+
+function setFilterStatus(val) {
+  appState.statusFilter = val;
+  const selEl = document.getElementById("filter-status");
+  if (selEl) selEl.value = val;
+  updateFilterDropdownUI();
+  renderMatrixTable();
+  const menu = document.getElementById("filter-dropdown-menu");
+  const trigger = document.getElementById("btn-toggle-filter-dropdown");
+  if (menu) menu.classList.remove("show");
+  if (trigger) trigger.classList.remove("active");
+}
+window.setFilterStatus = setFilterStatus;
+
+function setupFilterDropdown() {
+  const triggerBtn = document.getElementById("btn-toggle-filter-dropdown");
+  const menu = document.getElementById("filter-dropdown-menu");
+  const clearBtn = document.getElementById("btn-clear-filter");
+
+  if (triggerBtn && menu) {
+    triggerBtn.onclick = (e) => {
+      e.stopPropagation();
+      const isOpen = menu.classList.contains("show");
+      if (isOpen) {
+        menu.classList.remove("show");
+        triggerBtn.classList.remove("active");
+      } else {
+        menu.classList.add("show");
+        triggerBtn.classList.add("active");
+        updateFilterDropdownCounts();
+      }
+    };
+
+    document.querySelectorAll(".filter-dropdown-menu .dropdown-item").forEach(item => {
+      item.onclick = (e) => {
+        e.stopPropagation();
+        const fVal = item.getAttribute("data-filter");
+        setFilterStatus(fVal);
+      };
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target) && !triggerBtn.contains(e.target)) {
+        menu.classList.remove("show");
+        triggerBtn.classList.remove("active");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menu.classList.contains("show")) {
+        menu.classList.remove("show");
+        triggerBtn.classList.remove("active");
+      }
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.onclick = (e) => {
+      e.stopPropagation();
+      setFilterStatus("all");
+    };
+  }
+
+  updateFilterDropdownUI();
+}
 
 function attachEventListeners() {
   setupModalCloseButtons();
+  setupFilterDropdown();
 
   const btnToggleRole = document.getElementById("btn-toggle-role");
   if (btnToggleRole) btnToggleRole.onclick = toggleRole;
@@ -2951,12 +3176,15 @@ function attachEventListeners() {
     }
     renderAdminDashboard();
     renderMatrixTable();
+    updateFilterDropdownUI();
   };
 
-  document.getElementById("filter-status").onchange = (e) => {
-    appState.statusFilter = e.target.value;
-    renderMatrixTable();
-  };
+  const nativeFilterSelect = document.getElementById("filter-status");
+  if (nativeFilterSelect) {
+    nativeFilterSelect.onchange = (e) => {
+      setFilterStatus(e.target.value);
+    };
+  }
 
   document.getElementById("btn-edit-current-gam").onclick = openManageGamModal;
 
