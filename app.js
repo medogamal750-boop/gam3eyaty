@@ -481,6 +481,7 @@ async function checkMagicLink() {
 
   if (isPortalRequested) {
     appState.currentRole = "member";
+    appState.isAdminAuthenticated = false;
     if (!authPin) {
       appState.loggedMember = null;
     }
@@ -856,15 +857,8 @@ function toggleRole() {
     showToast("مرحباً بك في بوابة المشتركين 👤");
     updateView();
   } else { // "member"
-    if (appState.currentManager || appState.isAdminAuthenticated) {
-      appState.currentRole = "admin";
-      appState.isAdminAuthenticated = true;
-      showToast("مرحباً بك مجدداً في لوحة تحكم المدير 🛡️");
-      updateView();
-    } else {
-      appState.currentRole = "landing";
-      updateView();
-    }
+    // حماية الخصوصية: لا يمكن للمشترك التبديل للوحة تحكم المدير أبداً إلا بتسجيل دخول رسمي
+    openModal("modal-manager-auth");
   }
 }
 
@@ -879,7 +873,19 @@ function updateView() {
   const gamTabsContainer = document.getElementById("gam3eya-tabs-container");
   const cloudMgrBadge = document.getElementById("cloud-manager-badge");
 
+  const isMemberLink = window.location.search.includes('m=') || 
+                       window.location.search.includes('phone=') || 
+                       window.location.search.includes('portal=member');
+
   if (appState.currentRole === "admin") {
+    // 🛡️ جدار حماية أمني: منع فتح لوحة تحكم المدير إطلاقاً إلا بوجود مصادقة حقيقية وليس من رابط كشف حساب مشترك
+    if (isMemberLink || !appState.isAdminAuthenticated || !appState.currentManager) {
+      console.warn("🛡️ محاولة وصول غير مصرح بها للوحة تحكم المدير! تم عزل المسار وحماية البيانات.");
+      appState.currentRole = isMemberLink ? "member" : "landing";
+      updateView();
+      return;
+    }
+
     if (landingView) landingView.style.display = "none";
     if (adminView) adminView.style.display = "block";
     if (memberView) memberView.style.display = "none";
@@ -906,14 +912,10 @@ function updateView() {
     if (roleBadge) {
       roleBadge.style.display = "inline-flex";
       roleBadge.className = "role-badge role-member";
-      roleBadge.innerHTML = "👤 بوابة المشتركين";
+      roleBadge.innerHTML = "👤 كشف حساب المشترك";
     }
-    if (toggleBtn) {
-      toggleBtn.style.display = "inline-flex";
-      toggleBtn.innerHTML = (appState.currentManager || appState.isAdminAuthenticated) 
-        ? "🛡️ العودة للوحة تحكم المدير" 
-        : "🏠 الصفحة الرئيسية";
-    }
+    // 🛡️ حماية صارمة لخصوصية وسرية الجمعيات: إخفاء أزرار الإدارة تماماً عن المشترك
+    if (toggleBtn) toggleBtn.style.display = "none";
     if (settingsBtn) settingsBtn.style.display = "none";
     if (cloudSyncBtn) cloudSyncBtn.style.display = "none";
     if (cloudMgrBadge) cloudMgrBadge.style.display = "none";
@@ -1587,15 +1589,9 @@ function renderMemberPortfolio() {
 
   const logoutBtn = document.getElementById("btn-member-logout");
   if (logoutBtn) {
-    if (appState.currentManager || appState.isAdminAuthenticated) {
-      logoutBtn.innerHTML = "🔙 العودة لإدارة الجمعيات";
-      logoutBtn.className = "btn btn-primary btn-sm no-print";
-      logoutBtn.title = "العودة إلى لوحة تحكم إدارة الجمعيات";
-    } else {
-      logoutBtn.innerHTML = "🚪 خروج";
-      logoutBtn.className = "btn btn-light btn-sm no-print";
-      logoutBtn.title = "تسجيل الخروج";
-    }
+    logoutBtn.innerHTML = "🚪 تسجيل الخروج";
+    logoutBtn.className = "btn btn-light btn-sm no-print";
+    logoutBtn.title = "تسجيل الخروج من كشف الحساب";
   }
 
   // 2. تجميع وحساب بيانات الجمعيات والاشتراكات (مع مزامنة الشهور تلقائياً)
@@ -3282,20 +3278,14 @@ function attachEventListeners() {
     };
   }
 
-  // تسجيل خروج المشترك أو العودة للوحة الإدارة إذا كان المدير هو الذي يعاين الكشف
+  // تسجيل خروج المشترك من كشف الحساب
   document.getElementById("btn-member-logout").onclick = () => {
     appState.loggedMember = null;
     try {
       sessionStorage.removeItem("gam_active_member_session");
     } catch(e) {}
-    if (appState.currentManager || appState.isAdminAuthenticated) {
-      appState.currentRole = "admin";
-      updateView();
-      showToast("تمت العودة للوحة تحكم إدارة الجمعيات 🛡️");
-    } else {
-      showToast("تم تسجيل الخروج من بوابة المشترك 🚪");
-      renderMemberSection();
-    }
+    showToast("تم تسجيل الخروج من كشف الحساب بنجاح 🚪");
+    renderMemberSection();
   };
 
   // طباعة كشف الحساب المعتمد
@@ -4546,15 +4536,24 @@ function setupManagerCloudLifecycle() {
     const cloudIconEl = document.getElementById("cloud-status-icon");
     const migrationBanner = document.getElementById("migration-banner");
 
+    const isMemberLink = window.location.search.includes('m=') || window.location.search.includes('phone=') || window.location.search.includes('portal=member');
+
+    if (isMemberLink) {
+      // 🛡️ عزل صارم: روابط كشوفات المشتركين معزولة تماماً ولا تمنح أي وصول للوحة المدير
+      appState.currentRole = "member";
+      appState.isAdminAuthenticated = false;
+      const cloudMgrBadge = document.getElementById("cloud-manager-badge");
+      if (cloudMgrBadge) cloudMgrBadge.style.display = "none";
+      const toggleBtn = document.getElementById("btn-toggle-role");
+      if (toggleBtn) toggleBtn.style.display = "none";
+      updateView();
+      return;
+    }
+
     if (managerUser) {
       appState.currentManager = managerUser;
       appState.isAdminAuthenticated = true;
-      const isMemberLink = window.location.search.includes('m=') || window.location.search.includes('phone=') || window.location.search.includes('portal=member');
-      if (!isMemberLink) {
-        appState.currentRole = "admin";
-      } else {
-        appState.currentRole = "member";
-      }
+      appState.currentRole = "admin";
       if (cloudNameEl) cloudNameEl.textContent = `🟢 ${managerUser.displayName || managerUser.email || "المدير"}`;
       if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
 
