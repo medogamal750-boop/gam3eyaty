@@ -25,6 +25,50 @@ const ALL_MONTHS_DEF = [
   { key: "dec", name: "ديسمبر" }
 ];
 
+// أيقونات ثلاثية الأبعاد لحالة تسجيل الدخول والحماية في الهيدر (Global Scope)
+function get3DLockIconSvg() {
+  return `<svg class="icon-3d icon-float-2" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <defs>
+      <filter id="lockShadowV2" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="1.8" stdDeviation="1.5" flood-color="#000" flood-opacity="0.5" />
+      </filter>
+      <linearGradient id="shackleChrome" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="30%" stop-color="#e2e8f0" />
+        <stop offset="60%" stop-color="#94a3b8" />
+        <stop offset="100%" stop-color="#334155" />
+      </linearGradient>
+      <linearGradient id="lockGoldBody" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef08a" />
+        <stop offset="35%" stop-color="#fbbf24" />
+        <stop offset="75%" stop-color="#d97706" />
+        <stop offset="100%" stop-color="#78350f" />
+      </linearGradient>
+    </defs>
+    <path d="M6.5 10.5 V6 A5.5 5.5 0 0 1 17.5 6 V10.5" fill="none" stroke="url(#shackleChrome)" stroke-width="2.8" stroke-linecap="round" />
+    <rect x="4" y="9.5" width="16" height="12.5" rx="3.5" fill="url(#lockGoldBody)" filter="url(#lockShadowV2)" stroke="#fffbeb" stroke-width="0.6" />
+    <circle cx="12" cy="14.2" r="1.8" fill="#291404" />
+    <polygon points="10.8,14.5 13.2,14.5 12.8,18 11.2,18" fill="#291404" />
+    <circle cx="12" cy="13.7" r="0.7" fill="#fffbeb" opacity="0.9" />
+  </svg>`;
+}
+window.get3DLockIconSvg = get3DLockIconSvg;
+
+function get3DShieldIconSvg() {
+  return `<svg class="icon-3d" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <defs>
+      <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#34d399" />
+        <stop offset="60%" stop-color="#059669" />
+        <stop offset="100%" stop-color="#064e3b" />
+      </linearGradient>
+    </defs>
+    <path d="M12 2 L4 5.5 V11.5 C4 16.5 7.5 21 12 22 C16.5 21 20 16.5 20 11.5 V5.5 Z" fill="url(#shieldGrad)" stroke="#a7f3d0" stroke-width="0.8" />
+    <path d="M9 11.5 L11 13.5 L15 9.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>`;
+}
+window.get3DShieldIconSvg = get3DShieldIconSvg;
+
 /**
  * دالة ذكية لتحديد الشهر الفعلي الحالي تلقائياً بناءً على تاريخ اليوم الفعلي
  * تضمن فتح النظام دائماً على الشهر الجاري (أكتوبر 2026 حالياً، ثم نوفمبر، وهكذا)
@@ -3775,47 +3819,6 @@ function attachEventListeners() {
         // التأكد من حفظ كافة الجمعيات الحالية وربطها بالمدير
         await FirebaseService.saveManagerData(res.user.uid, appData);
         saveData(appData);
-
-function get3DLockIconSvg() {
-  return `<svg class="icon-3d icon-float-2" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <defs>
-      <filter id="lockShadowV2" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="1.8" stdDeviation="1.5" flood-color="#000" flood-opacity="0.5" />
-      </filter>
-      <linearGradient id="shackleChrome" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff" />
-        <stop offset="30%" stop-color="#e2e8f0" />
-        <stop offset="60%" stop-color="#94a3b8" />
-        <stop offset="100%" stop-color="#334155" />
-      </linearGradient>
-      <linearGradient id="lockGoldBody" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fef08a" />
-        <stop offset="35%" stop-color="#fbbf24" />
-        <stop offset="75%" stop-color="#d97706" />
-        <stop offset="100%" stop-color="#78350f" />
-      </linearGradient>
-    </defs>
-    <path d="M6.5 10.5 V6 A5.5 5.5 0 0 1 17.5 6 V10.5" fill="none" stroke="url(#shackleChrome)" stroke-width="2.8" stroke-linecap="round" />
-    <rect x="4" y="9.5" width="16" height="12.5" rx="3.5" fill="url(#lockGoldBody)" filter="url(#lockShadowV2)" stroke="#fffbeb" stroke-width="0.6" />
-    <circle cx="12" cy="14.2" r="1.8" fill="#291404" />
-    <polygon points="10.8,14.5 13.2,14.5 12.8,18 11.2,18" fill="#291404" />
-    <circle cx="12" cy="13.7" r="0.7" fill="#fffbeb" opacity="0.9" />
-  </svg>`;
-}
-
-function get3DShieldIconSvg() {
-  return `<svg class="icon-3d" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <defs>
-      <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#34d399" />
-        <stop offset="60%" stop-color="#059669" />
-        <stop offset="100%" stop-color="#064e3b" />
-      </linearGradient>
-    </defs>
-    <path d="M12 2 L4 5.5 V11.5 C4 16.5 7.5 21 12 22 C16.5 21 20 16.5 20 11.5 V5.5 Z" fill="url(#shieldGrad)" stroke="#a7f3d0" stroke-width="0.8" />
-    <path d="M9 11.5 L11 13.5 L15 9.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>`;
-}
 
         const cloudNameEl = document.getElementById("cloud-manager-name");
         const cloudIconEl = document.getElementById("cloud-status-icon");
