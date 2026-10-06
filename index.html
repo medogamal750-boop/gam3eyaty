@@ -23,8 +23,8 @@
       </div>
 
       <div class="header-controls">
-        <!-- زر وحالة حساب المدير السحابي (مخفي في صفحة البداية لتقليل التشتت) -->
-        <div id="cloud-manager-badge" class="cloud-manager-wrapper" style="display: none;">
+        <!-- زر تسجيل الدخول للمدير في الزاوية العلوية (Header Corner) -->
+        <div id="cloud-manager-badge" class="cloud-manager-wrapper">
           <button type="button" id="btn-open-manager-auth" class="btn btn-light btn-cloud-auth" title="تسجيل الدخول كمدير أو إنشاء حساب جديد">
             <span id="cloud-status-icon">🔐</span>
             <span id="cloud-manager-name">تسجيل دخول المدير</span>
@@ -81,61 +81,71 @@
       <!-- 1. قسم البطل (Hero Section) المباشر والواضح -->
       <div class="landing-hero">
         <h1 class="hero-main-title">
-          أدِر جمعياتك المالية باحترافية وسهولة<br>
-          <span class="highlight-gold">وكشوفات الحساب بضغطة زر</span>
+          أسهل طريقة لإدارة جمعياتك المالية<br>
+          <span class="highlight-gold">وكشف حساب كل مشترك بضغطة زر</span>
         </h1>
 
         <p class="hero-lead-text">
-          منصة ذكية لمتابعة الأقساط الشهرية، أدوار القبض، وتوليد كشوفات الحساب بكل وضوح وشفافية.
+          تابع أقساطك الشهرية ومواعيد الاستلام بدقة، وأرسل تذكيرات الواتساب للمشتركين بكل سهولة.
         </p>
 
-        <!-- البوابتان المباشرتان فقط دون أي كلام فرعي -->
+        <!-- الزر المباشر والواضح في المنتصف لاستعلام المشتركين -->
         <div class="hero-cta-buttons">
-          <button type="button" class="btn-hero-primary" onclick="openModal('modal-manager-auth')">
-            <span>🚀</span>
-            <span>لوحة إدارة الجمعيات</span>
-          </button>
-
-          <button type="button" class="btn-hero-secondary" id="btn-hero-member-portal">
+          <button type="button" class="btn-hero-primary" id="btn-hero-member-portal">
             <span>👤</span>
-            <span>بوابة كشف حساب المشترك</span>
+            <span>استعلام عن كشف حساب المشترك</span>
+          </button>
+        </div>
+
+        <!-- تلميح مباشر لمدير الجمعية لتسجيل الدخول السريع -->
+        <div class="hero-manager-hint">
+          <span>مدير جمعية؟</span>
+          <button type="button" class="btn-link-manager" onclick="openModal('modal-manager-auth')">
+            سجّل دخولك من هنا 🔐
           </button>
         </div>
 
         <!-- شريط ميزات ناعم وبسيط ومباشر بدون أيقونات زائدة -->
         <div class="hero-features-chips simple-strip">
-          <span>تذكيرات واتساب مباشرة</span>
+          <span>تذكيرات واتساب فورية</span>
           <span class="dot-sep">•</span>
-          <span>كشوفات حساب PDF معتمدة</span>
+          <span>كشف حساب جاهز للطباعة</span>
           <span class="dot-sep">•</span>
-          <span>مزامنة سحابية آمنة</span>
+          <span>حفظ آمن وسحابي</span>
         </div>
       </div>
 
-      <!-- 2. شبكة الميزات الأساسية الثلاث (موجزة ومباشرة) -->
+      <!-- 2. شبكة الميزات الأساسية الثلاث (صياغة عامية راقية ومفهومة للجميع) -->
       <div class="landing-features-grid compact-three">
         <div class="landing-feature-card">
           <div class="feature-icon-box emerald">📊</div>
-          <h3>مصفوفة التحصيل والأدوار</h3>
-          <p>حساب آلي للمبالغ المحصلة والمتبقية ومستلم كل شهر دون أخطاء حسابية.</p>
+          <h3>مين دفع ومين استلم؟</h3>
+          <p>حساب تلقائي للمبالغ المسددة والمتبقية ومستلم الشهر، بدون أي لخبطة أو أخطاء حسابية.</p>
         </div>
 
         <div class="landing-feature-card">
           <div class="feature-icon-box gold">💬</div>
           <h3>تذكيرات الواتساب والآيبان</h3>
-          <p>إشعار المشتركين بأقساطهم مع الحساب البنكي بضغطة زر دون إحراج أو تأخير.</p>
+          <p>إشعار المشتركين بأقساطهم مع الحساب البنكي بضغطة زر ودون إحراج أو تأخير.</p>
         </div>
 
         <div class="landing-feature-card">
           <div class="feature-icon-box blue">📜</div>
-          <h3>كشف حساب موحد ومعتمد</h3>
-          <p>رابط مباشر ووثيقة رسمية (PDF) لكل مشترك لمتابعة موقفه المالي فوراً.</p>
+          <h3>كشف حساب واضح لكل مشترك</h3>
+          <p>رابط مباشر وملف PDF يوضح لكل مشترك كم دفع وكم متبقي عليه وموعد قبضه.</p>
         </div>
       </div>
 
-      <!-- تذييل الصفحة المدمج -->
+      <!-- تذييل الصفحة المدمج مع بيانات المطور والتواصل -->
       <footer class="landing-footer compact-footer">
-        <p>© 2026 نظام إدارة الجمعيات المالية | منصة رقمية سحابية موثوقة</p>
+        <div class="footer-creator-badge">
+          <span>صُنع وتطوير بواسطة: <strong>محمد العزب</strong></span>
+          <span class="dot-sep">•</span>
+          <a href="tel:0598699077" class="footer-contact-link" dir="ltr">📱 0598699077</a>
+          <span class="dot-sep">•</span>
+          <a href="mailto:mo.al3azb@gmail.com" class="footer-contact-link" dir="ltr">✉️ mo.al3azb@gmail.com</a>
+        </div>
+        <p class="footer-copy-text">© 2026 نظام إدارة الجمعيات المالية | بسيط • دقيق • آمن</p>
       </footer>
 
     </section>

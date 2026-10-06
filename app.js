@@ -885,7 +885,7 @@ function updateView() {
     if (settingsBtn) settingsBtn.style.display = "none";
     if (cloudSyncBtn) cloudSyncBtn.style.display = "none";
     if (toggleBtn) toggleBtn.style.display = "none";
-    if (cloudMgrBadge) cloudMgrBadge.style.display = "none";
+    if (cloudMgrBadge) cloudMgrBadge.style.display = "inline-flex";
   }
 }
 
@@ -3733,8 +3733,13 @@ function attachEventListeners() {
   const btnOpenMgrAuth = document.getElementById("btn-open-manager-auth");
   if (btnOpenMgrAuth) {
     btnOpenMgrAuth.onclick = () => {
-      // إذا كان المدير مسجل دخوله بالفعل، نفتح له لوحة التحكم والإعدادات مباشرة!
+      // إذا كان المدير مسجل دخوله بالفعل وهو في صفحة البداية، ننقله للوحة تحكمه مباشرة
       if (appState.currentManager) {
+        if (appState.currentRole === "landing") {
+          appState.currentRole = "admin";
+          updateView();
+          return;
+        }
         openSettingsModal();
         return;
       }
