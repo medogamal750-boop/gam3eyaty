@@ -1899,9 +1899,9 @@ body {
 .hero-lead-text {
   font-size: 1.05rem;
   color: #94a3b8;
-  max-width: 650px;
+  max-width: 780px;
   margin: 0 auto 1.5rem auto;
-  line-height: 1.6;
+  line-height: 1.75;
 }
 
 .hero-cta-buttons {
@@ -2841,6 +2841,11 @@ body {
   }
   .hero-lead-text {
     font-size: 0.95rem;
+    line-height: 1.6;
+    padding: 0 0.5rem;
+  }
+  .hero-lead-text br {
+    display: none;
   }
   .landing-features-grid.compact-three {
     grid-template-columns: 1fr;
