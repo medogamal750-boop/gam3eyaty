@@ -69,6 +69,126 @@ function get3DShieldIconSvg() {
 }
 window.get3DShieldIconSvg = get3DShieldIconSvg;
 
+// أيقونة شمس واقعية ثلاثية الأبعاد للوضع الفاتح / النهاري
+function get3DSunIconSvg() {
+  return `<svg class="icon-3d icon-sun-3d" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <defs>
+      <filter id="sunDropGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="1.2" stdDeviation="1.5" flood-color="#ea580c" flood-opacity="0.4" />
+      </filter>
+      <radialGradient id="sunCoreGrad" cx="35%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="25%" stop-color="#fef08a" />
+        <stop offset="60%" stop-color="#f59e0b" />
+        <stop offset="90%" stop-color="#ea580c" />
+        <stop offset="100%" stop-color="#9a3412" />
+      </radialGradient>
+      <linearGradient id="sunRayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef08a" />
+        <stop offset="50%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#d97706" />
+      </linearGradient>
+    </defs>
+    <g class="sun-rays" stroke="url(#sunRayGrad)" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="1.8" x2="12" y2="4.2" />
+      <line x1="12" y1="19.8" x2="12" y2="22.2" />
+      <line x1="1.8" y1="12" x2="4.2" y2="12" />
+      <line x1="19.8" y1="12" x2="22.2" y2="12" />
+      <line x1="4.8" y1="4.8" x2="6.6" y2="6.6" />
+      <line x1="17.4" y1="17.4" x2="19.2" y2="19.2" />
+      <line x1="4.8" y1="19.2" x2="6.6" y2="17.4" />
+      <line x1="17.4" y1="6.6" x2="19.2" y2="4.8" />
+    </g>
+    <circle cx="12" cy="12" r="5.6" fill="url(#sunCoreGrad)" filter="url(#sunDropGlow)" stroke="#fef08a" stroke-width="0.6" />
+    <path d="M8.5 9 A4 4 0 0 1 14.5 7.5" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+  </svg>`;
+}
+window.get3DSunIconSvg = get3DSunIconSvg;
+
+// أيقونة قمر ونجوم ثلاثية الأبعاد للوضع الداكن / الليلي
+function get3DMoonIconSvg() {
+  return `<svg class="icon-3d icon-moon-3d" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <defs>
+      <filter id="moonDropGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="1.2" stdDeviation="1.5" flood-color="#0284c7" flood-opacity="0.35" />
+      </filter>
+      <linearGradient id="moonBodyGrad" x1="20%" y1="15%" x2="90%" y2="90%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="25%" stop-color="#e0f2fe" />
+        <stop offset="60%" stop-color="#7dd3fc" />
+        <stop offset="90%" stop-color="#0284c7" />
+        <stop offset="100%" stop-color="#0369a1" />
+      </linearGradient>
+      <radialGradient id="craterGrad" cx="40%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#0284c7" stop-opacity="0.7" />
+        <stop offset="100%" stop-color="#075985" stop-opacity="0.9" />
+      </radialGradient>
+    </defs>
+    <path d="M12.8 2.2 C7.5 2.8 3.5 7.4 3.5 12.8 C3.5 18.6 8.2 23.2 14 23.2 C17.2 23.2 20 21.8 21.8 19.5 C16.5 20.2 11.5 16.2 11.5 10.8 C11.5 6.9 13.8 3.6 17.2 2.4 C15.8 2.1 14.3 2.1 12.8 2.2 Z" 
+          fill="url(#moonBodyGrad)" filter="url(#moonDropGlow)" stroke="#bae6fd" stroke-width="0.6" />
+    <circle cx="8.5" cy="11.5" r="1.3" fill="url(#craterGrad)" opacity="0.6" />
+    <circle cx="10" cy="16.5" r="0.9" fill="url(#craterGrad)" opacity="0.5" />
+    <g class="moon-star-1">
+      <polygon points="18.5,5 19.2,6.5 20.7,7.2 19.2,7.9 18.5,9.4 17.8,7.9 16.3,7.2 17.8,6.5" fill="#fef08a" />
+    </g>
+    <g class="moon-star-2">
+      <circle cx="21" cy="12.5" r="0.9" fill="#ffffff" opacity="0.9" />
+    </g>
+  </svg>`;
+}
+window.get3DMoonIconSvg = get3DMoonIconSvg;
+
+// مدير الثيم والتبديل بين الوضع الليلي والنهاري (Theme Manager)
+function initThemeManager() {
+  const btnToggleTheme = document.getElementById("btn-toggle-theme");
+  const iconEl = document.getElementById("theme-toggle-icon");
+  const textEl = document.getElementById("theme-toggle-text");
+
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem("gam_theme") || "dark";
+    } catch(e) {
+      return "dark";
+    }
+  }
+
+  function applyTheme(theme) {
+    const isLight = theme === "light";
+    if (isLight) {
+      document.documentElement.setAttribute("data-theme", "light");
+      if (iconEl) iconEl.innerHTML = get3DMoonIconSvg();
+      if (textEl) textEl.textContent = "الوضع الليلي";
+      if (btnToggleTheme) btnToggleTheme.title = "التبديل إلى الوضع الليلي";
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      if (iconEl) iconEl.innerHTML = get3DSunIconSvg();
+      if (textEl) textEl.textContent = "الوضع الفاتح";
+      if (btnToggleTheme) btnToggleTheme.title = "التبديل إلى الوضع الفاتح";
+    }
+  }
+
+  // تطبيق الثيم الأولي
+  const initialTheme = getStoredTheme();
+  applyTheme(initialTheme);
+
+  if (btnToggleTheme) {
+    btnToggleTheme.onclick = (e) => {
+      e.stopPropagation();
+      const currentTheme = getStoredTheme();
+      const nextTheme = currentTheme === "light" ? "dark" : "light";
+      try {
+        localStorage.setItem("gam_theme", nextTheme);
+      } catch(e) {}
+      applyTheme(nextTheme);
+      if (typeof showToast === "function") {
+        showToast(nextTheme === "light" ? "تم تفعيل الوضع الفاتح ☀️" : "تم تفعيل الوضع الليلي 🌙");
+      }
+    };
+  }
+}
+window.initThemeManager = initThemeManager;
+
+
 /**
  * دالة ذكية لتحديد الشهر الفعلي الحالي تلقائياً بناءً على تاريخ اليوم الفعلي
  * تضمن فتح النظام دائماً على الشهر الجاري (أكتوبر 2026 حالياً، ثم نوفمبر، وهكذا)
@@ -384,6 +504,9 @@ function getCurrentGam() {
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", async () => {
+  // تهيئة نظام الثيم والمظهر فورياً دون انتظار الشبكة
+  initThemeManager();
+
   // جلب أحدث بيانات الجمعيات العامة من السحابة لجميع الزوار والمشتركين من هواتفهم
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured() && typeof firebaseDb !== "undefined") {
     try {
@@ -1082,7 +1205,7 @@ function renderMatrixTable() {
     let rowHtml = `
       <td class="col-index"><strong>${index + 1}</strong></td>
       <td class="cell-member-name">${nameHtml}</td>
-      <td class="col-date" style="font-weight: 700; color: #f8fafc;">${payoutMonthName}</td>
+      <td class="col-date"><strong>${payoutMonthName}</strong></td>
       <td class="col-share"><strong>${totalShares.toLocaleString()}</strong></td>
     `;
 
@@ -1135,13 +1258,13 @@ function renderMatrixTable() {
 
   // تذييل إجمالي كل شهر متوافق مع الأعمدة المثبتة
   let footHtml = `
-    <tr>
-      <td class="col-index" style="background: #f8fafc;"></td>
-      <td class="cell-member-name" style="text-align: right; font-weight: 800; background: #f8fafc; font-size: 0.84rem; color: var(--primary);">
+    <tr class="matrix-foot-row">
+      <td class="col-index"></td>
+      <td class="cell-member-name" style="text-align: right; font-weight: 800; font-size: 0.84rem; color: var(--primary);">
         💰 إجمالي المحصل:
       </td>
-      <td class="col-date" style="background: #f8fafc;"></td>
-      <td class="col-share" style="background: #f8fafc;"></td>
+      <td class="col-date"></td>
+      <td class="col-share"></td>
   `;
 
   gam.months.forEach(m => {

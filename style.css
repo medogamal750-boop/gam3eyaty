@@ -208,6 +208,79 @@ body {
   box-shadow: 0 6px 18px rgba(0,0,0,0.35) !important;
 }
 
+/* زر التبديل بين الثيم الليلي والنهاري (Theme Switcher 3D) */
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 10px;
+  padding: 0.5rem 0.95rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  transition: all 0.25s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: translateY(-2px);
+  border-color: rgba(251, 191, 36, 0.5) !important;
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.25) !important;
+}
+
+.btn-theme-toggle:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+/* حركة دوران أشعة الشمس الواقعية ثلاثية الأبعاد */
+@keyframes sunRaySpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.sun-rays {
+  transform-origin: 12px 12px;
+  animation: sunRaySpin 26s linear infinite;
+}
+
+.btn-theme-toggle:hover .sun-rays {
+  animation-duration: 7s;
+}
+
+.btn-theme-toggle:hover .icon-sun-3d {
+  transform: scale(1.15) rotate(10deg);
+  filter: drop-shadow(0 2px 8px rgba(234, 88, 12, 0.6));
+}
+
+/* حركة تلألؤ نجوم القمر الواقعية ثلاثية الأبعاد */
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.moon-star-1 {
+  transform-origin: 18.5px 7.2px;
+  animation: starTwinkle 2.4s ease-in-out infinite;
+}
+
+.btn-theme-toggle:hover .icon-moon-3d {
+  transform: scale(1.15) rotate(-8deg);
+  filter: drop-shadow(0 2px 8px rgba(2, 132, 199, 0.6));
+}
+
 #cloud-dropdown-chevron {
   display: inline-block;
   font-size: 0.72rem;
@@ -3316,3 +3389,726 @@ body {
     align-items: flex-start;
   }
 }
+
+/* ==========================================================================
+   الهوية البصرية - الوضع الفاتح الكامل (Comprehensive Light Theme System)
+   ألوان وتنسيقات نقية مريحة للعين، كروت ناصعة، تباين نصوص فائق، وظلال ناعمة
+   ========================================================================== */
+
+/* تأثير انتقال سلس عند التبديل بين الثيمات */
+body,
+.app-header,
+.stat-card,
+.table-container,
+.modal-card,
+.btn,
+.select-styled,
+.landing-feature-card,
+.profile-dropdown-menu,
+.official-statement-banner,
+.member-gam-card,
+.member-detail-box,
+.action-bar,
+.filter-dropdown-trigger {
+  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ألوان الخلفيات والعمق */
+  --bg-main: #f1f5f9;
+  --bg-space: #f8fafc;
+  --bg-navy-deep: #e2e8f0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+
+  /* الألوان الرئيسية */
+  --primary: #059669;
+  --primary-neon: #10b981;
+  --primary-hover: #047857;
+  --primary-light: rgba(5, 150, 105, 0.1);
+  --primary-emerald: #065f46;
+  --primary-emerald-dark: #064e3b;
+
+  /* الأزرق */
+  --electric-blue: #0284c7;
+  --electric-blue-dark: #0369a1;
+  --electric-blue-light: rgba(2, 132, 199, 0.1);
+  --blue-sky: #0284c7;
+
+  /* الذهبي */
+  --accent-gold: #d97706;
+  --accent-gold-dark: #b45309;
+  --accent-gold-light: rgba(217, 119, 6, 0.12);
+  --accent-gold-border: rgba(217, 119, 6, 0.4);
+
+  /* حالات السداد والتنبيهات */
+  --success: #059669;
+  --success-light: rgba(5, 150, 105, 0.12);
+  --success-border: rgba(5, 150, 105, 0.35);
+
+  --danger: #e11d48;
+  --danger-light: rgba(225, 29, 72, 0.1);
+  --danger-border: rgba(225, 29, 72, 0.35);
+
+  --info: #0284c7;
+  --info-light: rgba(2, 132, 199, 0.1);
+
+  /* النصوص والتباين العالي */
+  --text-dark: #0f172a;
+  --text-light: #1e293b;
+  --text-muted: #64748b;
+  --border-color: rgba(203, 213, 225, 0.9);
+  --border-glow: rgba(2, 132, 199, 0.2);
+
+  /* خصائص الزجاج في الوضع الفاتح */
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(203, 213, 225, 0.8);
+  --glass-specular: inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
+
+  /* الظلال */
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px -2px rgba(15, 23, 42, 0.08), 0 0 1px 1px rgba(203, 213, 225, 0.7);
+  --shadow-lg: 0 20px 40px -4px rgba(15, 23, 42, 0.12), 0 0 2px 1px rgba(203, 213, 225, 0.85);
+}
+
+/* خلفية الصفحة العامة في الوضع الفاتح */
+[data-theme="light"] body {
+  background-color: #f1f5f9;
+  background-image: 
+    radial-gradient(circle at 15% 15%, rgba(5, 150, 105, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(2, 132, 199, 0.07) 0%, transparent 40%),
+    radial-gradient(circle at 50% 75%, rgba(217, 119, 6, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 20% 70%, rgba(241, 245, 249, 0.9) 0%, transparent 60%);
+  color: #0f172a;
+}
+
+/* الهيدر وشريط التحكم في الوضع الفاتح */
+[data-theme="light"] .app-header {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+[data-theme="light"] .app-header::after {
+  background: rgba(226, 232, 240, 0.7);
+}
+
+[data-theme="light"] .logo-icon {
+  background: #ffffff;
+  border-color: rgba(203, 213, 225, 0.9);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .logo-text h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .logo-text p {
+  color: #64748b;
+}
+
+/* أزرار الهيدر */
+[data-theme="light"] .btn-theme-toggle {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="light"] .btn-theme-toggle:hover {
+  background: #f8fafc !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.2) !important;
+}
+
+[data-theme="light"] .btn-cloud-auth {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="light"] .btn-cloud-auth:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+}
+
+[data-theme="light"] .btn-light {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .btn-light:hover {
+  background: #f8fafc;
+  border-color: #0284c7;
+}
+
+/* القائمة المنسدلة لحساب المدير */
+[data-theme="light"] .profile-dropdown-menu {
+  background: #ffffff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 20px 45px -4px rgba(15, 23, 42, 0.15), 0 0 1px 1px rgba(203, 213, 225, 0.8);
+}
+
+[data-theme="light"] .dropdown-header {
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .dropdown-user-name {
+  color: #0f172a;
+}
+
+[data-theme="light"] .dropdown-user-role {
+  color: #0284c7;
+}
+
+[data-theme="light"] .dropdown-divider {
+  background: #e2e8f0;
+}
+
+[data-theme="light"] .dropdown-item {
+  color: #334155;
+}
+
+[data-theme="light"] .dropdown-item:hover {
+  background: rgba(2, 132, 199, 0.08);
+  color: #0f172a;
+}
+
+[data-theme="light"] .dropdown-item-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .dropdown-item-desc {
+  color: #64748b;
+}
+
+[data-theme="light"] .dropdown-badge {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+/* بطاقات الإحصائيات (Stat Cards) */
+[data-theme="light"] .stat-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 1px #ffffff;
+}
+
+[data-theme="light"] .stat-card:hover {
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1), 0 0 16px rgba(2, 132, 199, 0.12);
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .stat-info h3 {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .stat-info .stat-value,
+[data-theme="light"] .stat-number {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .stat-card.blue .stat-value {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .stat-card.gold .stat-value {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .stat-card.emerald .stat-value {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .stat-card.rose .stat-value {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .stat-label,
+[data-theme="light"] .stat-subtitle {
+  color: #64748b !important;
+}
+
+[data-theme="light"] .stat-icon {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+/* تبويبات الجمعيات */
+[data-theme="light"] .gam3eya-tabs {
+  border-bottom-color: #cbd5e1;
+}
+
+[data-theme="light"] .gam-tab-btn {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #64748b;
+}
+
+[data-theme="light"] .gam-tab-btn:hover {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .gam-tab-btn.active {
+  color: #047857;
+  border-bottom-color: #059669;
+  background: #ffffff;
+  border-color: #cbd5e1 #cbd5e1 #059669 #cbd5e1;
+  box-shadow: 0 -3px 12px rgba(5, 150, 105, 0.12);
+  text-shadow: none;
+}
+
+/* شريط الإجراءات والفلترة (Action Bar) */
+[data-theme="light"] .action-bar {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .select-styled {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  color-scheme: light;
+}
+
+[data-theme="light"] .select-styled:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  background-color: #ffffff;
+}
+
+[data-theme="light"] .select-styled option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="light"] .filter-dropdown-trigger {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .filter-dropdown-trigger:hover,
+[data-theme="light"] .filter-dropdown-trigger.active {
+  background-color: #f8fafc;
+  border-color: #0284c7;
+  box-shadow: 0 0 12px rgba(2, 132, 199, 0.15);
+}
+
+[data-theme="light"] .filter-dropdown-menu {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .filter-dropdown-menu .dropdown-item {
+  color: #334155;
+}
+
+[data-theme="light"] .filter-dropdown-menu .dropdown-item:hover {
+  background: rgba(2, 132, 199, 0.08);
+  color: #0f172a;
+}
+
+[data-theme="light"] .filter-dropdown-menu .dropdown-item.active {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+}
+
+[data-theme="light"] .filter-badge {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+/* جدول الجمعيات والمصفوفة الزمنية */
+[data-theme="light"] .table-container {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
+  scrollbar-color: rgba(148, 163, 184, 0.5) #f1f5f9;
+}
+
+[data-theme="light"] .table-container::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .table-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+}
+
+[data-theme="light"] .gam-table th {
+  background: #f8fafc;
+  color: #475569;
+  border-bottom: 2px solid #cbd5e1;
+  border-left: 1px solid #f1f5f9;
+  text-shadow: none;
+}
+
+[data-theme="light"] .gam-table td {
+  border-bottom: 1px solid #f1f5f9;
+  border-left: 1px solid #f8fafc;
+}
+
+[data-theme="light"] .gam-table th.col-index,
+[data-theme="light"] .gam-table td.col-index {
+  background: #ffffff;
+  color: #0284c7;
+  border-left: 1px solid #e2e8f0;
+}
+
+[data-theme="light"] .gam-table th.col-index {
+  background: #f1f5f9;
+  border-bottom-color: #cbd5e1;
+}
+
+[data-theme="light"] .gam-table th.col-name,
+[data-theme="light"] .gam-table td.cell-member-name {
+  background: #ffffff;
+  color: #0f172a;
+  border-left: 1px solid #e2e8f0;
+  box-shadow: -4px 0 8px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .gam-table th.col-name {
+  background: #f1f5f9;
+  color: #334155;
+  border-bottom-color: #cbd5e1;
+}
+
+[data-theme="light"] .cell-member-name {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .gam-table th.col-date,
+[data-theme="light"] .gam-table td.col-date {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .gam-table th.col-share,
+[data-theme="light"] .gam-table td.col-share {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .gam-table td.col-index,
+[data-theme="light"] .gam-table th.col-index {
+  color: #0284c7 !important;
+}
+
+.matrix-foot-row td {
+  background: rgba(13, 27, 48, 0.95);
+  border-top: 2px solid rgba(56, 189, 248, 0.25);
+  font-weight: 700;
+}
+
+[data-theme="light"] .matrix-foot-row td {
+  background: #f8fafc !important;
+  border-top: 2px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .matrix-foot-row td.col-month {
+  background: #f0fdf4 !important;
+  color: #065f46 !important;
+}
+
+[data-theme="light"] .btn-outline {
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+
+[data-theme="light"] .btn-outline:hover {
+  background: #f8fafc !important;
+  border-color: #0284c7 !important;
+  color: #0284c7 !important;
+}
+
+[data-theme="light"] .gam-table th.col-month {
+  background: #f8fafc;
+  color: #475569;
+}
+
+[data-theme="light"] .gam-table th.highlight-month {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border-bottom: 3px solid #059669 !important;
+  box-shadow: inset 0 -3px 8px rgba(5, 150, 105, 0.15);
+  text-shadow: none;
+}
+
+[data-theme="light"] .gam-table tr:hover td {
+  background: rgba(241, 245, 249, 0.7);
+}
+
+[data-theme="light"] .gam-table tr:hover td.col-index,
+[data-theme="light"] .gam-table tr:hover td.cell-member-name {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .btn-statement-mini {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .btn-statement-mini:hover {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.25);
+}
+
+[data-theme="light"] .co-member-badge {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.35);
+  box-shadow: none;
+}
+
+[data-theme="light"] .slot-vacant {
+  background: rgba(5, 150, 105, 0.08);
+  color: #047857;
+  border-color: #059669;
+  box-shadow: none;
+}
+
+[data-theme="light"] .slot-vacant:hover {
+  background: rgba(5, 150, 105, 0.16);
+  border-color: #047857;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+}
+
+/* كبسولات حالة السداد (Status Badges) */
+[data-theme="light"] .status-badge.paid {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.4);
+  box-shadow: 0 1px 4px rgba(5, 150, 105, 0.15);
+  text-shadow: none;
+}
+
+[data-theme="light"] .status-badge.paid:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #059669;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+}
+
+[data-theme="light"] .status-badge.unpaid {
+  background: rgba(244, 63, 94, 0.12);
+  color: #be123c;
+  border-color: rgba(225, 29, 72, 0.4);
+  box-shadow: 0 1px 4px rgba(225, 29, 72, 0.15);
+  text-shadow: none;
+}
+
+[data-theme="light"] .status-badge.unpaid:hover {
+  background: rgba(244, 63, 94, 0.22);
+  border-color: #e11d48;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.3);
+}
+
+[data-theme="light"] .status-badge.payout {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.45);
+  box-shadow: 0 1px 4px rgba(217, 119, 6, 0.15);
+  text-shadow: none;
+}
+
+[data-theme="light"] .status-badge.payout:hover {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: #d97706;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3);
+}
+
+/* النوافذ المنبثقة (Modals) */
+[data-theme="light"] .modal-overlay {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+[data-theme="light"] .modal-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+[data-theme="light"] .modal-header {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+[data-theme="light"] .modal-header h3 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .pin-input {
+  background: #f8fafc;
+  color: #047857;
+  border: 2px solid #cbd5e1;
+}
+
+[data-theme="light"] .pin-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+[data-theme="light"] .auth-tabs-row {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .auth-tab-btn {
+  color: #64748b;
+}
+
+[data-theme="light"] .auth-tab-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+
+[data-theme="light"] .wa-template-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .wa-tip-notice {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+[data-theme="light"] .search-dropdown-menu {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .search-result-item {
+  color: #334155;
+}
+
+[data-theme="light"] .search-result-item:hover {
+  background: #f1f5f9;
+}
+
+/* صفحة البداية الرسمية (Landing Page) */
+[data-theme="light"] .hero-main-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .hero-lead-text {
+  color: #475569;
+}
+
+[data-theme="light"] .hero-features-chips.simple-strip {
+  background: #ffffff;
+  color: #475569;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .landing-features-grid.compact-three .landing-feature-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .landing-features-grid.compact-three .landing-feature-card:hover {
+  border-color: #0284c7;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .landing-features-grid.compact-three h3 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .landing-features-grid.compact-three p {
+  color: #64748b;
+}
+
+[data-theme="light"] .feature-icon-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .landing-footer.compact-footer {
+  color: #64748b;
+  border-top: 1px solid #e2e8f0;
+}
+
+[data-theme="light"] .landing-footer.compact-footer a {
+  color: #0284c7;
+}
+
+/* بوابة المشتركين (Member Portal) */
+[data-theme="light"] .member-login-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+[data-theme="light"] .official-statement-banner {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+[data-theme="light"] .statement-top-row {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+[data-theme="light"] .member-detail-box {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .detail-item-title {
+  color: #64748b;
+}
+
+[data-theme="light"] .detail-item-value {
+  color: #0f172a;
+}
+
+[data-theme="light"] .member-gam-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .member-gam-header {
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .member-stat-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .member-stat-box .stat-val {
+  color: #0f172a;
+}
+
+[data-theme="light"] .member-stat-box .stat-lbl {
+  color: #64748b;
+}
+

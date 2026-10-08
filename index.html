@@ -8,6 +8,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=4.1">
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem("gam_theme");
+        if (savedTheme === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch(e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -62,6 +72,12 @@
       </div>
 
       <div class="header-controls">
+        <!-- زر التبديل بين الثيم الليلي والفاتح (3D Sun/Moon Switcher) -->
+        <button type="button" id="btn-toggle-theme" class="btn btn-theme-toggle" title="التبديل إلى الوضع الفاتح" aria-label="تبديل الثيم">
+          <span id="theme-toggle-icon" class="theme-toggle-icon"></span>
+          <span id="theme-toggle-text" class="theme-toggle-text">الوضع الفاتح</span>
+        </button>
+
         <!-- زر حساب المدير والقائمة المنسدلة الشاملة (Manager Profile & Dropdown Menu) -->
         <div id="cloud-manager-badge" class="cloud-manager-wrapper">
           <button type="button" id="btn-open-manager-auth" class="btn btn-light btn-cloud-auth" title="حساب المدير وإعدادات النظام">
@@ -480,7 +496,7 @@
         <div class="action-bar">
           <div class="month-selector-group">
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <label for="select-active-month" style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📅 الشهر المعروض:</label>
+              <label for="select-active-month" style="font-size: 0.88rem; font-weight: 700; color: var(--text-dark);">📅 الشهر المعروض:</label>
               <select id="select-active-month" class="select-styled">
                 <!-- يتم تعبئة الشهور ديناميكياً -->
               </select>
