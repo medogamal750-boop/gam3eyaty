@@ -470,195 +470,161 @@ body {
 }
 
 /* ===================================================
-   أزرار تفاعلية ثلاثية الأبعاد وبارزة (Tactile 3D Buttons)
+   أزرار العمليات الحديثة والهادئة (Refined Action Buttons)
    =================================================== */
 .btn {
-  border: none;
+  border: 1px solid transparent;
   outline: none;
   cursor: pointer;
-  padding: 0.6rem 1.25rem;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 0.92rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  gap: 0.45rem;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   user-select: none;
 }
 
 .btn:active {
-  transform: translateY(3px) scale(0.98);
+  transform: translateY(1px);
 }
 
-/* زر رئيسي 3D مع تدرج زمردي كهربائي */
+/* زر رئيسي هادئ واحترافي */
 .btn-primary {
-  background: linear-gradient(135deg, #064e3b 0%, #0d9488 50%, #0284c7 100%);
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 
-    0 4px 0 #032b21,
-    0 8px 20px rgba(13, 148, 136, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(2, 132, 199, 0.2);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #047857 0%, #0f766e 50%, #0284c7 100%);
-  transform: translateY(-2px);
-  box-shadow: 
-    0 6px 0 #032b21,
-    0 12px 26px rgba(13, 148, 136, 0.5),
-    0 0 18px rgba(0, 240, 255, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+  border-color: rgba(56, 189, 248, 0.5);
 }
 
 .btn-primary:active {
-  transform: translateY(3px);
-  box-shadow: 
-    0 1px 0 #032b21,
-    0 4px 10px rgba(13, 148, 136, 0.3);
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-/* زر ذهبي 3D لاستلام الأموال والتأكيد الفاخر */
+/* زر ذهبي أنيق */
 .btn-gold {
-  background: linear-gradient(135deg, #d97706 0%, #f59e0b 50%, #b45309 100%);
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
   color: #ffffff;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  box-shadow: 
-    0 4px 0 #78350f,
-    0 8px 20px rgba(245, 158, 11, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(245, 158, 11, 0.2);
 }
 
 .btn-gold:hover {
-  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
-  transform: translateY(-2px);
-  box-shadow: 
-    0 6px 0 #78350f,
-    0 12px 25px rgba(245, 158, 11, 0.5),
-    0 0 18px rgba(251, 191, 36, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
 }
 
 .btn-gold:active {
-  transform: translateY(3px);
-  box-shadow: 
-    0 1px 0 #78350f,
-    0 4px 10px rgba(245, 158, 11, 0.25);
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 /* زر زجاجي خفيف */
 .btn-light {
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .btn-light:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(0, 240, 255, 0.45);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), 0 0 15px rgba(0, 240, 255, 0.25);
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
 }
 
-/* زر إيداع وتذكير أخضر زمردي 3D */
+/* زر تذكير واتساب - هادئ وأنيق دون بروز حاد أو توهج فاقع */
 .btn-success {
-  background: linear-gradient(135deg, #065f46 0%, #059669 50%, #10b981 100%);
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
   color: #ffffff;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  box-shadow: 
-    0 4px 0 #022c22,
-    0 8px 20px rgba(16, 185, 129, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(16, 185, 129, 0.15);
 }
 
 .btn-success:hover {
-  background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
-  transform: translateY(-2px);
-  box-shadow: 
-    0 6px 0 #022c22,
-    0 12px 25px rgba(16, 185, 129, 0.5),
-    0 0 18px rgba(0, 255, 136, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+  border-color: rgba(52, 211, 153, 0.45);
 }
 
 .btn-success:active {
-  transform: translateY(3px);
-  box-shadow: 
-    0 1px 0 #022c22,
-    0 4px 10px rgba(16, 185, 129, 0.25);
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-/* زر زجاجي إطاري (Glass Outline) */
+/* زر إطاري ناعم (Outline) */
 .btn-outline {
   border: 1px solid rgba(56, 189, 248, 0.25);
-  background: rgba(13, 27, 48, 0.6);
-  backdrop-filter: blur(10px);
+  background: rgba(13, 27, 48, 0.5);
+  backdrop-filter: blur(8px);
   color: #e2e8f0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .btn-outline:hover {
-  background: rgba(16, 33, 58, 0.85);
-  border-color: rgba(0, 240, 255, 0.45);
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), 0 0 15px rgba(0, 240, 255, 0.25);
-  transform: translateY(-2px);
+  background: rgba(16, 33, 58, 0.8);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+.btn-outline:active {
+  transform: translateY(1px);
 }
 
 .btn-sm {
-  padding: 0.38rem 0.85rem;
+  padding: 0.35rem 0.8rem;
   font-size: 0.82rem;
   border-radius: 8px;
 }
 
-/* زر إنشاء مجموعة جديدة البارز والثلاثي الأبعاد (Prominent 3D Action Icon) */
+/* زر إضافة جمعية جديدة - ناعم وهادئ ومتناسق تماماً */
 .btn-new-gam-tab {
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.9) 0%, rgba(5, 150, 105, 0.85) 50%, rgba(16, 185, 129, 0.8) 100%);
-  border: 1.5px solid #00ff88;
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  border: 1px solid rgba(52, 211, 153, 0.3);
   color: #ffffff;
-  border-radius: 12px;
-  padding: 0.55rem 1.15rem;
-  font-size: 0.92rem;
-  font-weight: 800;
+  border-radius: 10px;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.88rem;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-right: auto;
   white-space: nowrap;
-  backdrop-filter: blur(12px);
-  box-shadow: 
-    0 4px 0 #022c22,
-    0 8px 18px rgba(0, 255, 136, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.4),
-    0 0 14px rgba(0, 255, 136, 0.25);
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(16, 185, 129, 0.15);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .btn-new-gam-tab:hover {
-  background: linear-gradient(135deg, rgba(6, 95, 70, 0.95) 0%, rgba(16, 185, 129, 0.95) 50%, rgba(52, 211, 153, 0.95) 100%);
-  transform: translateY(-2px);
-  box-shadow: 
-    0 6px 0 #022c22,
-    0 12px 24px rgba(0, 255, 136, 0.5),
-    0 0 24px rgba(0, 255, 136, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  transform: translateY(-1px);
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
 }
 
 .btn-new-gam-tab:active {
-  transform: translateY(3px);
-  box-shadow: 
-    0 1px 0 #022c22,
-    0 4px 8px rgba(0, 255, 136, 0.3);
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 /* ===================================================
@@ -706,12 +672,12 @@ body {
 }
 
 .gam-tab-btn.active {
-  color: #00ff88;
-  border-bottom-color: #00ff88;
+  color: #34d399;
+  border-bottom-color: #10b981;
   background: linear-gradient(180deg, rgba(6, 78, 59, 0.3) 0%, rgba(13, 27, 48, 0.9) 100%);
-  border-color: rgba(0, 255, 136, 0.3) rgba(0, 255, 136, 0.3) #00ff88 rgba(0, 255, 136, 0.3);
-  box-shadow: 0 -4px 15px rgba(0, 255, 136, 0.15);
-  text-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
+  border-color: rgba(52, 211, 153, 0.25) rgba(52, 211, 153, 0.25) #10b981 rgba(52, 211, 153, 0.25);
+  box-shadow: 0 -2px 8px rgba(16, 185, 129, 0.12);
+  text-shadow: none;
 }
 
 /* ===================================================
@@ -3666,6 +3632,92 @@ body,
   border-color: #cbd5e1 #cbd5e1 #059669 #cbd5e1;
   box-shadow: 0 -3px 12px rgba(5, 150, 105, 0.12);
   text-shadow: none;
+}
+
+/* أزرار العمليات في النمط الفاتح (Light Mode Refined Buttons) */
+[data-theme="light"] .btn-new-gam-tab {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(16, 185, 129, 0.18);
+  text-shadow: none;
+}
+
+[data-theme="light"] .btn-new-gam-tab:hover {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+  border-color: rgba(5, 150, 105, 0.4);
+}
+
+[data-theme="light"] .btn-new-gam-tab:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .btn-success {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(16, 185, 129, 0.18);
+  text-shadow: none;
+}
+
+[data-theme="light"] .btn-success:hover {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+  border-color: rgba(5, 150, 105, 0.4);
+}
+
+[data-theme="light"] .btn-success:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .btn-outline {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0369a1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .btn-outline:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0284c7;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .btn-outline:active {
+  transform: translateY(1px);
+}
+
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border: 1px solid rgba(2, 132, 199, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(2, 132, 199, 0.2);
+  color: #ffffff;
+}
+
+[data-theme="light"] .btn-primary:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+}
+
+[data-theme="light"] .btn-gold {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(217, 119, 6, 0.2);
+  color: #ffffff;
+}
+
+[data-theme="light"] .btn-gold:hover {
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.25);
 }
 
 /* شريط الإجراءات والفلترة (Action Bar) */
