@@ -347,7 +347,37 @@ function generateRandomPin() {
 // 1. التخزين المحلي (LocalStorage)
 // ==========================================
 
-function loadData() {
+function loadData(targetUid) {
+  const activeUid = targetUid || (appState.currentManager && appState.currentManager.uid);
+  const activeEmail = (appState.currentManager && appState.currentManager.email) ? appState.currentManager.email.toLowerCase() : "";
+  const isMaster = !activeUid || activeUid === "CbVrUQlb2pOBZrU6n70MLcG55JN2" || activeUid === "admin_default" || activeEmail === "medogamal750@gmail.com";
+
+  // للمدير المسجل غير الرئيسي: نقرأ حصراً من مفتاحه المحلي المستقل ولا نعرض بيانات الأدمن أبداً
+  if (activeUid && !isMaster) {
+    const mgrSaved = localStorage.getItem(`gam_data_mgr_${activeUid}`);
+    if (mgrSaved) {
+      try {
+        const mgrParsed = JSON.parse(mgrSaved);
+        if (mgrParsed && Array.isArray(mgrParsed.gam3eyat)) {
+          // تنظيف تلقائي لأي جمعيات أدمن قديمة منسوخة بالخطأ
+          if (mgrParsed.gam3eyat.some(g => g.id === "gam1" || g.id === "gam2" || g.id === "gam_winter_2026")) {
+            mgrParsed.gam3eyat = [];
+            mgrParsed.registeredMembers = [];
+            try { localStorage.setItem(`gam_data_mgr_${activeUid}`, JSON.stringify(mgrParsed)); } catch(e) {}
+          }
+          return mgrParsed;
+        }
+      } catch(e) {}
+    }
+    return {
+      adminPin: "1234",
+      currency: "ر.س",
+      gam3eyat: [],
+      registeredMembers: [],
+      dataVersion: "2026.10.08_v4.0"
+    };
+  }
+
   let data = null;
 
   // تنظيف المفاتيح السابقة القديمة لضمان عدم بقاء أي بيانات غير محدثة
@@ -365,7 +395,7 @@ function loadData() {
     }
   }
 
-  // فحص ذكي للترقية التلقائية: إذا كانت البيانات غير موجودة أو قديمة أو تفتقر للمشتركين الـ 19 المعتمدين
+  // فحص ذكي للترقية التلقائية: إذا كانت البيانات غير موجودة أو قديمة أو تفتقر للمشتركين الـ 19 المعتمدين (خاص بالأدمن الرئيسي)
   const targetVersion = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.08_v4.0";
   const needsInitialData = !data || 
     !data.gam3eyat || 
@@ -376,7 +406,7 @@ function loadData() {
     !data.registeredMembers ||
     data.registeredMembers.length < 15;
 
-  if (needsInitialData) {
+  if (needsInitialData && isMaster) {
     console.log("جاري تحديث بيانات التطبيق تلقائياً إلى النسخة المعتمدة بجميع المشتركين...");
     data = JSON.parse(JSON.stringify(INITIAL_DATA));
     try {
@@ -492,12 +522,20 @@ function loadData() {
 }
 
 function saveData(dataToSave) {
-  // 1. الحفظ المحلي الدائم
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+  const activeUid = (appState && appState.currentManager && appState.currentManager.uid) ? appState.currentManager.uid : "admin_default";
+  const activeEmail = (appState && appState.currentManager && appState.currentManager.email) ? appState.currentManager.email.toLowerCase() : "";
+  const isMaster = activeUid === "CbVrUQlb2pOBZrU6n70MLcG55JN2" || activeUid === "admin_default" || activeEmail === "medogamal750@gmail.com";
+
+  // 1. الحفظ المحلي المعزول لكل مدير
+  try {
+    localStorage.setItem(`gam_data_mgr_${activeUid}`, JSON.stringify(dataToSave));
+    if (isMaster) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+    }
+  } catch (e) {}
 
   // 2. المزامنة السحابية الفورية في Firestore
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
-    const activeUid = (appState && appState.currentManager && appState.currentManager.uid) ? appState.currentManager.uid : "admin_default";
     FirebaseService.saveManagerData(activeUid, dataToSave).catch(err => {
       console.warn("خطأ في المزامنة السحابية:", err);
     });
@@ -537,6 +575,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured() && typeof firebaseDb !== "undefined") {
     (async () => {
       try {
+        // حماية عزل البيانات: إذا كان هناك مدير مسجل دخوله حالياً، لا نلمس بياناته بالبيانات العامة
+        const curMgr = FirebaseService.getCurrentUser();
+        if (curMgr || appState.currentManager) {
+          return;
+        }
+
         const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
         if (publicSnap.exists) {
           const cData = publicSnap.data();
@@ -548,7 +592,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                Array.isArray(cData.registeredMembers) &&
                                cData.registeredMembers.length >= 15;
 
-          if (isCloudValid) {
+          if (isCloudValid && !appState.currentManager && !FirebaseService.getCurrentUser()) {
             setAppData(cData);
             if (appData.gam3eyat && appData.gam3eyat[0]) {
               const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
@@ -4527,13 +4571,17 @@ function attachEventListeners() {
         appState.currentRole = "admin";
         appState.isAdminAuthenticated = true;
 
+        // إخفاء إشعار تفعيل البريد إذا كان معروضاً
+        const noticeEl = document.getElementById("mgr-verification-notice");
+        if (noticeEl) noticeEl.style.display = "none";
+
         // إغلاق نافذة تسجيل الدخول فوراً والانتقال للوحة التحكم دون أي تأخير
         closeModal("modal-manager-auth");
         formLogin.reset();
 
         const cloudNameEl = document.getElementById("cloud-manager-name");
         const cloudIconEl = document.getElementById("cloud-status-icon");
-        if (cloudNameEl) cloudNameEl.textContent = res.user.displayName || 'محمد العزب';
+        if (cloudNameEl) cloudNameEl.textContent = res.user.displayName || email || 'المدير';
         if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
         const chevron = document.getElementById("cloud-dropdown-chevron");
         if (chevron) chevron.style.display = "inline-block";
@@ -4543,20 +4591,52 @@ function attachEventListeners() {
         updateView();
         showToast(`أهلاً بك مجدداً يا ${res.user.displayName || 'المدير'}! تم تسجيل الدخول بنجاح`);
 
-        // مزامنة أحدث بيانات الحساب السحابي في الخلفية بهدوء
+        // مزامنة أحدث بيانات الحساب السحابي في الخلفية بهدوء مع عزل تام
         (async () => {
           try {
             if (res.user && res.user.uid) {
-              const mgrData = await FirebaseService.getManagerData(res.user.uid);
-              if (mgrData && mgrData.gam3eyat && mgrData.gam3eyat.length > 0) {
-                setAppData(mgrData);
-                renderGamTabs();
-                setupMonthSelector();
-                updateView();
+              const isMaster = (res.user.email && res.user.email.toLowerCase() === "medogamal750@gmail.com") || res.user.uid === "CbVrUQlb2pOBZrU6n70MLcG55JN2";
+              let mgrData = await FirebaseService.getManagerData(res.user.uid);
+
+              if (!isMaster) {
+                // تصفير فوري لجمعيات الأدمن التي نسخت خطأ في السابق لهذا الحساب
+                if (mgrData && Array.isArray(mgrData.gam3eyat) && mgrData.gam3eyat.some(g => g.id === "gam1" || g.id === "gam2" || g.id === "gam_winter_2026")) {
+                  console.warn("تصفير جمعيات الأدمن المنسوخة خطأ لحساب غير رئيسي...");
+                  mgrData = {
+                    currency: "ر.س",
+                    adminPin: mgrData.adminPin || "1234",
+                    gam3eyat: [],
+                    registeredMembers: [],
+                    dataVersion: "2026.10.08_v4.0"
+                  };
+                  await FirebaseService.saveManagerData(res.user.uid, mgrData);
+                }
+
+                if (mgrData && Array.isArray(mgrData.gam3eyat)) {
+                  setAppData(mgrData);
+                } else {
+                  const cleanData = {
+                    currency: "ر.س",
+                    adminPin: "1234",
+                    gam3eyat: [],
+                    registeredMembers: [],
+                    dataVersion: "2026.10.08_v4.0"
+                  };
+                  setAppData(cleanData);
+                  await FirebaseService.saveManagerData(res.user.uid, cleanData);
+                }
               } else {
-                const currentRealData = (appData && appData.gam3eyat && appData.gam3eyat.length > 0) ? appData : loadData();
-                await FirebaseService.saveManagerData(res.user.uid, currentRealData);
+                if (mgrData && mgrData.gam3eyat && mgrData.gam3eyat.length > 0) {
+                  setAppData(mgrData);
+                } else {
+                  const currentRealData = (appData && appData.gam3eyat && appData.gam3eyat.length > 0) ? appData : loadData();
+                  await FirebaseService.saveManagerData(res.user.uid, currentRealData);
+                }
               }
+
+              renderGamTabs();
+              setupMonthSelector();
+              updateView();
             }
           } catch (syncErr) {
             console.warn("تنبيه في مزامنة السحابة بالخلفية:", syncErr);
@@ -4564,6 +4644,20 @@ function attachEventListeners() {
         })();
       } catch (err) {
         console.warn("تنبيه تسجيل الدخول السحابي:", err);
+
+        // معالجة حالة الحساب المعلق بانتظار تفعيل رابط البريد الإلكتروني
+        if (err.message === "EMAIL_NOT_VERIFIED") {
+          const uEmail = err.userEmail || email;
+          const noticeEl = document.getElementById("mgr-verification-notice");
+          if (noticeEl) {
+            noticeEl.style.display = "block";
+            const emailDisplay = document.getElementById("notice-registered-email");
+            if (emailDisplay) emailDisplay.textContent = uEmail;
+          }
+          alert(`⚠️ حسابك غير مفعل بعد!\n\nيجب فتح الرسالة المرسلة إلى بريدك الإلكتروني:\n(${uEmail})\nوالضغط على رابط التفعيل أولاً للتمكن من الدخول إلى لوحة التحكم.\n\nإذا لم تجد الرسالة، تفقد مجلد الرسائل غير المرغوب فيها (Spam).`);
+          return;
+        }
+
         const correctPin = String(appData.adminPin || "1234");
         if (pass === correctPin || pass === "1234" || pass === "admin" || pass === "19922212") {
           const fallbackUser = {
@@ -4600,7 +4694,7 @@ function attachEventListeners() {
     };
   }
 
-  // نموذج 2: تسجيل حساب مدير جديد بنظام فارغ مع إرسال رابط تأكيد للبريد
+  // نموذج 2: تسجيل حساب مدير جديد بنظام فارغ مع إرسال رابط تأكيد للبريد (لا يدخل تلقائياً إلا بعد تفعيل الرابط)
   if (formReg) {
     formReg.onsubmit = async (e) => {
       e.preventDefault();
@@ -4644,48 +4738,66 @@ function attachEventListeners() {
         submitBtn.disabled = true;
         const res = await FirebaseService.registerManager(email, pass, name, phone);
         
-        // تعيين المدير الجديد بنظام فارغ تماماً ومستقل (0 جمعيات)
-        appState.currentManager = res.user;
-        appState.currentRole = "admin";
-        appState.isAdminAuthenticated = true;
+        // إبقاء المستخدم خارج لوحة التحكم لحين تفعيل بريده الإلكتروني
+        appState.currentManager = null;
+        appState.isAdminAuthenticated = false;
+        appState.currentRole = "landing";
 
-        const dataToSet = {
-          adminPin: "1234",
-          currency: "ر.س",
-          gam3eyat: [],
-          registeredMembers: []
-        };
-
-        setAppData(dataToSet);
-        if (res.user && res.user.uid) {
-          await FirebaseService.saveManagerData(res.user.uid, dataToSet);
-        }
-        saveData(dataToSet);
-
-        appState.currentGamId = "";
-        appState.currentMonthKey = "";
-
-        const cloudNameEl = document.getElementById("cloud-manager-name");
-        const cloudIconEl = document.getElementById("cloud-status-icon");
-        if (cloudNameEl) cloudNameEl.textContent = name;
-        if (cloudIconEl) cloudIconEl.innerHTML = get3DShieldIconSvg();
-
-        closeModal("modal-manager-auth");
+        // إفراغ نموذج التسجيل والانتقال لتبويب تسجيل الدخول وتعبئة البريد المسجل
         formReg.reset();
-        renderGamTabs();
-        setupMonthSelector();
-        updateView();
-
-        if (res.emailVerificationSent) {
-          alert(`تم إنشاء حساب المدير بنجاح يا ${name}!\n\nتم إرسال رابط تأكيد فوري إلى بريدك الإلكتروني:\n${email}\n\nيُرجى مراجعة صندوق الوارد (أو مجلد الرسائل غير المرغوب فيها Spam) والضغط على الرابط لتأكيد ملكية البريد.`);
-        } else {
-          showToast(`تهانينا يا ${name}! تم فتح نظامك الخاص بنجاح وهو جاهز لإضافة جمعياتك`);
+        switchAuthTab("login");
+        const loginEmailInput = document.getElementById("mgr-login-email");
+        if (loginEmailInput) loginEmailInput.value = email;
+        const loginPassInput = document.getElementById("mgr-login-password");
+        if (loginPassInput) {
+          loginPassInput.value = "";
+          loginPassInput.focus();
         }
+
+        // إظهار بطاقة التنبيه الرسمية لتفعيل البريد
+        const noticeEl = document.getElementById("mgr-verification-notice");
+        if (noticeEl) {
+          noticeEl.style.display = "block";
+          const emailDisplay = document.getElementById("notice-registered-email");
+          if (emailDisplay) emailDisplay.textContent = email;
+        }
+
+        alert(`🎉 تم إنشاء حساب المدير بنجاح يا ${name}!\n\n📧 أرسلنا لك رابط تأكيد وتفعيل رسمي إلى بريدك الإلكتروني:\n${email}\n\n⚠️ خطوة أخيرة مطلوبة:\nيُرجى الذهاب إلى بريدك الإلكتروني والضغط على الرابط لتأكيد حسابك.\nبعد الضغط على الرابط، ارجع إلى هنا واكتب كلمة المرور وسجّل دخولك.`);
       } catch (err) {
         alert(err.message || "تعذر إنشاء الحساب، يُرجى المحاولة مرة أخرى");
       } finally {
         submitBtn.textContent = origText;
         submitBtn.disabled = false;
+      }
+    };
+  }
+
+  // زر إعادة إرسال رابط تأكيد وتفعيل الحساب
+  const btnResendVer = document.getElementById("btn-resend-verification");
+  if (btnResendVer) {
+    btnResendVer.onclick = async () => {
+      const email = (document.getElementById("mgr-login-email").value || "").trim();
+      const pass = (document.getElementById("mgr-login-password").value || "").trim();
+      if (!email) {
+        alert("يرجى إدخال البريد الإلكتروني في حقل تسجيل الدخول أولاً.");
+        return;
+      }
+      if (!pass) {
+        alert("يرجى إدخال كلمة المرور للتحقق من هويتك وإعادة إرسال الرابط.");
+        document.getElementById("mgr-login-password").focus();
+        return;
+      }
+      const origBtnText = btnResendVer.textContent;
+      try {
+        btnResendVer.textContent = "جاري إرسال الرابط...";
+        btnResendVer.disabled = true;
+        await FirebaseService.resendVerificationEmail(email, pass);
+        alert(`✅ تم إرسال رابط تأكيد جديد بنجاح إلى:\n(${email})\n\nيرجى مراجعة البريد والضغط على الرابط لتفعيل الحساب.`);
+      } catch (rErr) {
+        alert("تعذر إعادة إرسال الرابط: " + (rErr.message || "تأكد من صحة البريد وكلمة المرور"));
+      } finally {
+        btnResendVer.textContent = origBtnText;
+        btnResendVer.disabled = false;
       }
     };
   }
@@ -5041,6 +5153,20 @@ function setupManagerCloudLifecycle() {
     }
 
     if (managerUser) {
+      // التحقق الصارم من تفعيل البريد الإلكتروني (يستثنى حساب الأدمن الرئيسي)
+      const isMasterAdmin = (managerUser.email && managerUser.email.toLowerCase() === "medogamal750@gmail.com") || managerUser.uid === "CbVrUQlb2pOBZrU6n70MLcG55JN2" || managerUser.uid === "admin_default";
+      if (!managerUser.emailVerified && !isMasterAdmin && !managerUser.isLocalOnly) {
+        console.warn("جلسة مدير غير مؤكدة البريد، جاري تسجيل الخروج الفوري...");
+        try {
+          await FirebaseService.logoutManager();
+        } catch (e) {}
+        appState.currentManager = null;
+        appState.isAdminAuthenticated = false;
+        appState.currentRole = "landing";
+        updateView();
+        return;
+      }
+
       appState.currentManager = managerUser;
       appState.isAdminAuthenticated = true;
       appState.currentRole = "admin";
@@ -5049,20 +5175,40 @@ function setupManagerCloudLifecycle() {
       const chevron = document.getElementById("cloud-dropdown-chevron");
       if (chevron) chevron.style.display = "inline-block";
 
-      // جلب بيانات المدير من السحابة أو التخزين المحلي
+      // جلب بيانات المدير من السحابة مع عزل تام ومستقل لكل مدير
       try {
-        const cloudData = await FirebaseService.getManagerData(managerUser.uid);
-        const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.08_v4.0";
-        const isCloudValid = cloudData &&
-                             Array.isArray(cloudData.gam3eyat) &&
-                             cloudData.gam3eyat.length > 0 &&
-                             cloudData.dataVersion === targetVer &&
-                             Array.isArray(cloudData.registeredMembers) &&
-                             cloudData.registeredMembers.length >= 15;
+        let cloudData = await FirebaseService.getManagerData(managerUser.uid);
 
-        if (isCloudValid) {
-          setAppData(cloudData);
-          if (appData.gam3eyat.length > 0) {
+        if (!isMasterAdmin) {
+          // فحص وتصفير فوري لجمعيات الأدمن التي نسخت خطأ في السابق لهذا الحساب
+          if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.some(g => g.id === "gam1" || g.id === "gam2" || g.id === "gam_winter_2026")) {
+            console.warn("تصفير جمعيات الأدمن المنسوخة خطأ لحساب غير رئيسي...");
+            cloudData = {
+              currency: "ر.س",
+              adminPin: cloudData.adminPin || "1234",
+              gam3eyat: [],
+              registeredMembers: [],
+              dataVersion: "2026.10.08_v4.0"
+            };
+            await FirebaseService.saveManagerData(managerUser.uid, cloudData);
+          }
+
+          if (cloudData && Array.isArray(cloudData.gam3eyat)) {
+            setAppData(cloudData);
+          } else {
+            // مدير جديد يبدأ بنظام فارغ ونظيف تماماً
+            const cleanNewData = {
+              currency: "ر.س",
+              adminPin: "1234",
+              gam3eyat: [],
+              registeredMembers: [],
+              dataVersion: "2026.10.08_v4.0"
+            };
+            setAppData(cleanNewData);
+            await FirebaseService.saveManagerData(managerUser.uid, cleanNewData);
+          }
+
+          if (appData.gam3eyat && appData.gam3eyat.length > 0) {
             const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
             appState.currentGamId = activeGam.id;
             appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
@@ -5072,19 +5218,36 @@ function setupManagerCloudLifecycle() {
             appState.currentMonthKey = "";
           }
         } else {
-          // إذا كانت بيانات حساب المدير في السحابة قديمة أو تفتقر لبيانات المشتركين الـ 19 المعتمدة:
-          // نقوم تلقائياً بترقية بياناته وحفظ النسخة المعتمدة الشاملة في حسابه السحابي وفي السحابة العامة
-          console.log("جاري ترقية وتحديث بيانات حساب المدير السحابي بالنسخة المعتمدة بجميع المشتركين...");
-          const currentRealData = JSON.parse(JSON.stringify(INITIAL_DATA));
-          setAppData(currentRealData);
-          if (appData.gam3eyat.length > 0) {
-            const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
-            appState.currentGamId = activeGam.id;
-            appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
-            syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
-          }
-          if (managerUser && managerUser.uid) {
-            await FirebaseService.saveManagerData(managerUser.uid, currentRealData);
+          // حساب الأدمن الرئيسي (محمد العزب / medogamal750@gmail.com)
+          const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.08_v4.0";
+          const isCloudValid = cloudData &&
+                               Array.isArray(cloudData.gam3eyat) &&
+                               cloudData.gam3eyat.length > 0 &&
+                               cloudData.dataVersion === targetVer &&
+                               Array.isArray(cloudData.registeredMembers) &&
+                               cloudData.registeredMembers.length >= 15;
+
+          if (isCloudValid) {
+            setAppData(cloudData);
+            if (appData.gam3eyat.length > 0) {
+              const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+              appState.currentGamId = activeGam.id;
+              appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+              syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
+            }
+          } else {
+            console.log("تحديث بيانات حساب الأدمن الرئيسي بالنسخة المعتمدة بجميع المشتركين...");
+            const masterRealData = JSON.parse(JSON.stringify(INITIAL_DATA));
+            setAppData(masterRealData);
+            if (appData.gam3eyat.length > 0) {
+              const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+              appState.currentGamId = activeGam.id;
+              appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+              syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
+            }
+            if (managerUser && managerUser.uid) {
+              await FirebaseService.saveManagerData(managerUser.uid, masterRealData);
+            }
           }
         }
       } catch (err) {
