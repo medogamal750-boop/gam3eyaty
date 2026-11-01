@@ -549,6 +549,173 @@ function getCurrentGam() {
 }
 
 // ==========================================
+// إدارة التنقل وسجل المتصفح الذكي (Browser History & Navigation)
+// ==========================================
+
+function initNavigationHistory() {
+  // 1. تسجيل الحالة الحالية في سجل المتصفح لضمان وجود مرجع للتنقل
+  if (!window.history.state) {
+    try {
+      window.history.replaceState({
+        role: appState.currentRole || "admin",
+        view: "dashboard"
+      }, "", window.location.href);
+    } catch (e) {}
+  }
+
+  // 2. الاستماع لأحداث زر الرجوع في المتصفح (Browser Back / Forward / Mobile Swipe)
+  window.addEventListener("popstate", (event) => {
+    // إغلاق أي نافذة منبثقة أو قائمة منسدلة مفتوحة فوراً
+    document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+    if (typeof closeMgrDropdown === "function") {
+      closeMgrDropdown();
+    }
+
+    const state = event.state;
+    const isManager = Boolean(
+      (appState.isAdminAuthenticated && appState.currentManager) ||
+      (typeof FirebaseService !== "undefined" && FirebaseService.getCurrentUser())
+    );
+
+    // إذا كان المستخدم داخل كشف حساب وضغط زر الرجوع في المتصفح:
+    if (appState.currentRole === "member") {
+      // إذا كان الانتقال بين كشوفات حسابات متعددة
+      if (state && state.role === "member" && state.memberName) {
+        const p = getAllUniqueParticipants().find(x => x.name === state.memberName);
+        if (p) {
+          appState.loggedMember = p;
+          appState.currentRole = "member";
+          updateView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      }
+
+      // الرجوع الذكي للوحة إدارة الجمعيات دون الخروج من الموقع إلى جوجل
+      if (isManager) {
+        appState.loggedMember = null;
+        appState.currentRole = "admin";
+        appState.isAdminAuthenticated = true;
+        renderGamTabs();
+        setupMonthSelector();
+        updateView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast("تمت العودة للوحة تحكم الجمعيات");
+        return;
+      } else {
+        appState.loggedMember = null;
+        appState.currentRole = "landing";
+        updateView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+
+    // التعامل مع الحالات المسجلة الأخرى في السجل
+    if (state && state.role) {
+      if (state.role === "admin" && isManager) {
+        appState.loggedMember = null;
+        appState.currentRole = "admin";
+        renderGamTabs();
+        setupMonthSelector();
+        updateView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (state.role === "landing") {
+        appState.loggedMember = null;
+        appState.currentRole = "landing";
+        updateView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (state.role === "member" && state.memberName) {
+        const p = getAllUniqueParticipants().find(x => x.name === state.memberName);
+        if (p) {
+          appState.loggedMember = p;
+          appState.currentRole = "member";
+          updateView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+    }
+  });
+}
+
+/**
+ * دالة الرجوع المباشر من داخل كشف الحساب
+ */
+window.goBackFromStatement = function() {
+  if (window.history.state && window.history.state.view === "member-statement" && window.history.length > 1) {
+    window.history.back();
+  } else {
+    const isManager = Boolean(
+      (appState.isAdminAuthenticated && appState.currentManager) ||
+      (typeof FirebaseService !== "undefined" && FirebaseService.getCurrentUser())
+    );
+    if (isManager) {
+      appState.loggedMember = null;
+      appState.currentRole = "admin";
+      appState.isAdminAuthenticated = true;
+      renderGamTabs();
+      setupMonthSelector();
+      updateView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("تمت العودة للوحة تحكم الجمعيات");
+    } else {
+      appState.loggedMember = null;
+      appState.currentRole = "landing";
+      updateView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+};
+
+/**
+ * معالج النقر على شعار جمعياتي في شريط العنوان والتذييل:
+ * ينقل المدير فوراً للوحة إدارة جمعياته بدون إعادة تحميل الصفحة
+ */
+window.handleBrandLogoClick = function(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  // إغلاق أي نوافذ منبثقة أو قوائم مفتوحة
+  document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+  if (typeof closeMgrDropdown === "function") {
+    closeMgrDropdown();
+  }
+
+  const isManager = Boolean(
+    (appState.isAdminAuthenticated && appState.currentManager) ||
+    (typeof FirebaseService !== "undefined" && FirebaseService.getCurrentUser())
+  );
+
+  if (isManager) {
+    appState.loggedMember = null;
+    appState.currentRole = "admin";
+    appState.isAdminAuthenticated = true;
+
+    try {
+      const cleanPath = window.location.pathname || "/";
+      window.history.pushState({ role: "admin", view: "dashboard" }, "", cleanPath);
+    } catch (err) {}
+
+    renderGamTabs();
+    setupMonthSelector();
+    updateView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast("تم الانتقال إلى لوحة إدارة جمعياتك");
+  } else {
+    appState.loggedMember = null;
+    appState.currentRole = "landing";
+    try {
+      const cleanPath = window.location.pathname || "/";
+      window.history.pushState({ role: "landing", view: "home" }, "", cleanPath);
+    } catch (err) {}
+    updateView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+};
+
+// ==========================================
 // 2. التهيئة عند التشغيل
 // ==========================================
 
@@ -570,6 +737,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!hasMagicLink) {
     updateView();
   }
+
+  // تفعيل إدارة سجل المتصفح الذكي للرجوع السلس
+  initNavigationHistory();
 
   // 4. جلب أحدث بيانات الجمعيات العامة من السحابة في الخلفية دون تعطيل أو تجميد استجابة واجهة المستخدم
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured() && typeof firebaseDb !== "undefined") {
@@ -1562,6 +1732,22 @@ window.openDirectMemberStatement = function(rawName) {
   }
 
   if (matched) {
+    // التأكد من تسجيل حالة لوحة تحكم المدير كحالة سابقة في المتصفح قبل فتح كشف الحساب
+    if (!window.history.state || window.history.state.role !== "admin") {
+      try {
+        window.history.replaceState({ role: "admin", view: "dashboard" }, "", window.location.href);
+      } catch (e) {}
+    }
+
+    // دفع كشف حساب المشترك كحالة جديدة في المتصفح
+    try {
+      window.history.pushState({
+        role: "member",
+        memberName: matched.name,
+        view: "member-statement"
+      }, "", window.location.href);
+    } catch (e) {}
+
     appState.loggedMember = matched;
     appState.currentRole = "member";
     updateView();
@@ -1581,17 +1767,19 @@ function renderMemberSection() {
   const dashboardSec = document.getElementById("member-dashboard-section");
   const isManagerViewing = Boolean(appState.isAdminAuthenticated && appState.currentManager);
 
-  // زر العودة السريع للوحة تحكم المدير من داخل كشف الحساب
+  // زر الرجوع السريع للوحة تحكم المدير أو تسجيل الخروج من داخل كشف الحساب
   const returnBtn = document.getElementById("btn-return-to-admin");
+  const returnBtnText = document.getElementById("btn-return-to-admin-text");
   if (returnBtn) {
-    returnBtn.style.display = isManagerViewing ? "inline-flex" : "none";
-    returnBtn.onclick = () => {
-      appState.loggedMember = null;
-      appState.currentRole = "admin";
-      updateView();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      showToast("تمت العودة للوحة تحكم المدير بنجاح");
-    };
+    returnBtn.style.display = "inline-flex";
+    if (isManagerViewing) {
+      if (returnBtnText) returnBtnText.textContent = "الرجوع إلى الجمعيات";
+      returnBtn.title = "الرجوع المباشر للوحة تحكم الجمعيات";
+    } else {
+      if (returnBtnText) returnBtnText.textContent = "تسجيل الخروج";
+      returnBtn.title = "تسجيل الخروج من كشف الحساب";
+    }
+    returnBtn.onclick = () => window.goBackFromStatement();
   }
 
   // ضبط زر الرجوع في شاشة تسجيل دخول المشترك
