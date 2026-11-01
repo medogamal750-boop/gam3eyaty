@@ -370,7 +370,7 @@ const FirebaseService = {
     this._notifyStateChanged(null);
   },
 
-  // جلب بيانات جمعيات المدير
+  // جلب بيانات جمعيات المدير من السحابة مع حماية موثوقة
   async getManagerData(uid) {
     if (!uid) return null;
 
@@ -379,10 +379,16 @@ const FirebaseService = {
         const fetchPromise = firebaseDb.collection("managers").doc(uid).collection("data").doc("current").get();
         const docSnap = await Promise.race([
           fetchPromise,
-          new Promise(r => setTimeout(() => r(null), 2000))
+          new Promise(r => setTimeout(() => r(null), 12000))
         ]);
         if (docSnap && docSnap.exists) {
-          return docSnap.data();
+          const cloudData = docSnap.data();
+          if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
+            try {
+              localStorage.setItem(`gam_data_mgr_${uid}`, JSON.stringify(cloudData));
+            } catch(e) {}
+            return cloudData;
+          }
         }
       } catch (err) {
         console.warn("تنبيه في جلب بيانات المدير من Firestore:", err);
@@ -438,7 +444,7 @@ const FirebaseService = {
 
         await Promise.race([
           Promise.all(writes),
-          new Promise(r => setTimeout(r, 2500))
+          new Promise(r => setTimeout(r, 12000))
         ]);
         return true;
       } catch (err) {

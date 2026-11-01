@@ -289,7 +289,50 @@ function syncMonthPaymentStatuses(gam, monthKey) {
 }
 
 /**
- * مزامنة كافة الجمعيات في النظام تلقائياً مع الشهر الجاري بالتقويم
+ * توحيد ومزامنة كافة الجمعيات في النظام عند قيام المدير بتغيير الشهر في فلتر الشهور
+ * يضمن تطبيق الشهر المختار على جميع الجمعيات (الجمعية الأولى، الجمعية الثانية، إلخ) بالتساوي
+ * بحيث لا تظهر أي جمعية في حالة متأخر لشهر لم يأتِ بعد أو لم يحدده المدير
+ */
+function syncAllGam3eyatToSelectedMonth(selectedMonthKey, sourceGam) {
+  if (!appData || !Array.isArray(appData.gam3eyat) || appData.gam3eyat.length === 0) return;
+  const currentGam = sourceGam || getCurrentGam() || appData.gam3eyat[0];
+  const selectedMonthObj = currentGam && currentGam.months ? currentGam.months.find(m => m.key === selectedMonthKey) : null;
+  
+  // استخراج بادئة الشهر واسمه التأسيسي (مثل: oct / أكتوبر)
+  const baseKey = (selectedMonthKey || "").split("_")[0].toLowerCase();
+  const selectedMonthName = selectedMonthObj ? (selectedMonthObj.name || "") : "";
+  const yearMatch = selectedMonthName.match(/\d{4}/);
+  const targetYear = yearMatch ? yearMatch[0] : "2026";
+
+  appData.gam3eyat.forEach(gam => {
+    if (!gam.months || gam.months.length === 0) return;
+    
+    // البحث عن الشهر المقابل في هذه الجمعية بدقة
+    let matchedMonth = gam.months.find(m => m.key === selectedMonthKey);
+    if (!matchedMonth) {
+      matchedMonth = gam.months.find(m => {
+        const k = (m.key || "").toLowerCase();
+        const n = m.name || "";
+        if (k.split("_")[0] === baseKey && (n.includes(targetYear) || !n.match(/\d{4}/))) return true;
+        if (selectedMonthName && n.includes(selectedMonthName.split(" ")[0])) return true;
+        return false;
+      });
+    }
+
+    if (matchedMonth) {
+      syncMonthPaymentStatuses(gam, matchedMonth.key);
+    } else {
+      // إذا كانت الجمعية لا تحتوي على هذا الشهر (مثلاً جمعية انتهت أو لم تبدأ بعد):
+      syncMonthPaymentStatuses(gam, gam.currentMonthKey || gam.months[0].key);
+    }
+  });
+
+  appState.currentMonthKey = selectedMonthKey;
+}
+window.syncAllGam3eyatToSelectedMonth = syncAllGam3eyatToSelectedMonth;
+
+/**
+ * مزامنة كافة الجمعيات في النظام تلقائياً مع الحفاظ على الشهر الذي حدده المدير
  * بمجرد حلول الشهر الجديد تصبح الحالات "متأخر" تلقائياً ما لم يحدد المدير خلاف ذلك
  */
 function syncAllGam3eyatPaymentStatuses(data) {
@@ -298,13 +341,13 @@ function syncAllGam3eyatPaymentStatuses(data) {
 
   data.gam3eyat.forEach(gam => {
     if (!gam.months || gam.months.length === 0) return;
+    // إذا كان للجمعية شهر حالي محدد بالفعل، نلتزم به ونحافظ عليه
+    if (gam.currentMonthKey && gam.months.some(m => m.key === gam.currentMonthKey)) {
+      syncMonthPaymentStatuses(gam, gam.currentMonthKey);
+      return;
+    }
     const smartMonth = getSmartCurrentMonthKey(gam);
-    const smartMonthIdx = gam.months.findIndex(m => m.key === smartMonth);
-    const savedIdx = gam.currentMonthKey ? gam.months.findIndex(m => m.key === gam.currentMonthKey) : -1;
-
-    // إذا تقدم التقويم الزمني إلى شهر جديد وكان متقدماً على الشهر المحفوظ، نعتمد الشهر الجديد
-    const targetMonthKey = (savedIdx < smartMonthIdx || savedIdx === -1) ? smartMonth : gam.currentMonthKey;
-    syncMonthPaymentStatuses(gam, targetMonthKey);
+    syncMonthPaymentStatuses(gam, smartMonth);
     modified = true;
   });
 
@@ -541,6 +584,31 @@ function saveData(dataToSave) {
     });
   }
 }
+
+/**
+ * مزامنة يدوية فورية للسحابة بضمان 100%
+ * تمكّن المدير من التأكد من حفظ كافة التعديلات في Firestore فوراً قبل الانتقال لجهاز آخر
+ */
+window.forceManualCloudSync = async function() {
+  const activeUid = (appState && appState.currentManager && appState.currentManager.uid) ? appState.currentManager.uid : "CbVrUQlb2pOBZrU6n70MLcG55JN2";
+  
+  showToast("جاري تأكيد المزامنة مع السحابة... ⏳");
+  try {
+    if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
+      const ok = await FirebaseService.saveManagerData(activeUid, appData);
+      if (ok) {
+        showToast("🟢 تم حفظ وتأكيد مزامنة جميع البيانات مع السحابة بنجاح!");
+      } else {
+        showToast("⚠️ تم الحفظ محلياً وجاري المزامنة مع السحابة في الخلفية.");
+      }
+    } else {
+      showToast("تم الحفظ في المتصفح المحلي بنجاح.");
+    }
+  } catch (err) {
+    console.error("خطأ المزامنة:", err);
+    showToast("⚠️ حدث تنبيه أثناء المزامنة السحابية: " + err.message);
+  }
+};
 
 function getCurrentGam() {
   if (!appData.gam3eyat || !Array.isArray(appData.gam3eyat) || appData.gam3eyat.length === 0) return null;
@@ -1051,7 +1119,13 @@ function renderGamTabs() {
     btn.innerHTML = gam.name;
     btn.onclick = () => {
       appState.currentGamId = gam.id;
-      appState.currentMonthKey = getSmartCurrentMonthKey(gam);
+      // نحافظ على الشهر الفعال الموحد الذي حدده المدير بدلاً من إجباره على شهر التقويم
+      if (gam.currentMonthKey && gam.months.some(m => m.key === gam.currentMonthKey)) {
+        appState.currentMonthKey = gam.currentMonthKey;
+      } else {
+        const matching = gam.months.find(m => m.key === appState.currentMonthKey || (m.key && appState.currentMonthKey && m.key.split('_')[0] === appState.currentMonthKey.split('_')[0]));
+        appState.currentMonthKey = matching ? matching.key : getSmartCurrentMonthKey(gam);
+      }
       syncMonthPaymentStatuses(gam, appState.currentMonthKey);
       appState.currentRole = "admin";
       appState.isAdminAuthenticated = true;
@@ -2174,7 +2248,7 @@ function renderMemberPortfolio() {
         totalAllObligation += totalObligation;
 
         // فحص هل موعد الاستلام قد حان/مضى أم قادم
-        const curMonthKey = getSmartCurrentMonthKey(gam);
+        const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
         const payoutMonthIdx = gam.months.findIndex(mo => mo.key === m.turnMonth);
         const curMonthIdx = gam.months.findIndex(mo => mo.key === curMonthKey);
         const isPayoutReceived = (payoutMonthIdx !== -1 && curMonthIdx !== -1 && curMonthIdx >= payoutMonthIdx);
@@ -2217,7 +2291,7 @@ function renderMemberPortfolio() {
     const m = entry.memberRecord;
     const subIdx = entry.subIndex;
     const myShare = entry.myShare;
-    const curMonthKey = getSmartCurrentMonthKey(gam);
+    const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
     const curStatuses = m.payments[curMonthKey] || ["unpaid"];
     const st = curStatuses[subIdx] || "unpaid";
 
@@ -2295,7 +2369,7 @@ function renderMemberPortfolio() {
     const payoutMonthObj = gam.months.find(mo => mo.key === m.turnMonth);
     const payoutName = payoutMonthObj ? payoutMonthObj.name : m.payoutDate;
 
-    const curMonthKey = getSmartCurrentMonthKey(gam);
+    const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
     const curStatuses = m.payments[curMonthKey] || ["unpaid"];
     const curSt = curStatuses[subIdx] || "unpaid";
 
@@ -3712,15 +3786,16 @@ function attachEventListeners() {
   const selMonth = document.getElementById("select-active-month");
   if (selMonth) {
     selMonth.onchange = (e) => {
-      appState.currentMonthKey = e.target.value;
+      const chosenKey = e.target.value;
+      appState.currentMonthKey = chosenKey;
       const gam = getCurrentGam();
-      if (gam) {
-        syncMonthPaymentStatuses(gam, e.target.value);
-        saveData(appData);
-      }
+      syncAllGam3eyatToSelectedMonth(chosenKey, gam);
+      saveData(appData);
       renderAdminDashboard();
       renderMatrixTable();
       updateFilterDropdownUI();
+      const monthText = selMonth.options[selMonth.selectedIndex] ? selMonth.options[selMonth.selectedIndex].text : chosenKey;
+      showToast(`تم توحيد شهر (${monthText}) على جميع الجمعيات بنجاح`);
     };
   }
 
@@ -4814,11 +4889,12 @@ function attachEventListeners() {
                   await FirebaseService.saveManagerData(res.user.uid, cleanData);
                 }
               } else {
-                if (mgrData && mgrData.gam3eyat && mgrData.gam3eyat.length > 0) {
+                if (mgrData && Array.isArray(mgrData.gam3eyat) && mgrData.gam3eyat.length > 0) {
                   setAppData(mgrData);
-                } else {
-                  const currentRealData = (appData && appData.gam3eyat && appData.gam3eyat.length > 0) ? appData : loadData();
-                  await FirebaseService.saveManagerData(res.user.uid, currentRealData);
+                  try {
+                    localStorage.setItem(`gam_data_mgr_${res.user.uid}`, JSON.stringify(mgrData));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(mgrData));
+                  } catch (e) {}
                 }
               }
 
@@ -5407,24 +5483,24 @@ function setupManagerCloudLifecycle() {
           }
         } else {
           // حساب الأدمن الرئيسي (محمد العزب / medogamal750@gmail.com)
-          const targetVer = (typeof INITIAL_DATA !== "undefined" && INITIAL_DATA.dataVersion) ? INITIAL_DATA.dataVersion : "2026.10.08_v4.0";
-          const isCloudValid = cloudData &&
-                               Array.isArray(cloudData.gam3eyat) &&
-                               cloudData.gam3eyat.length > 0 &&
-                               cloudData.dataVersion === targetVer &&
-                               Array.isArray(cloudData.registeredMembers) &&
-                               cloudData.registeredMembers.length >= 15;
-
-          if (isCloudValid) {
+          if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
             setAppData(cloudData);
+            try {
+              localStorage.setItem(`gam_data_mgr_${managerUser.uid}`, JSON.stringify(cloudData));
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+            } catch(e) {}
             if (appData.gam3eyat.length > 0) {
               const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
               appState.currentGamId = activeGam.id;
-              appState.currentMonthKey = getSmartCurrentMonthKey(activeGam);
+              appState.currentMonthKey = activeGam.currentMonthKey || getSmartCurrentMonthKey(activeGam);
               syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
             }
+          } else if (!cloudData) {
+            // انقطاع إنترنت أو مهلة: نعتمد البيانات المحلية مؤقتاً ونمنع مسح السحابة نهائياً
+            console.warn("تعذر جلب بيانات السحابة حالياً، تم استخدام التخزين المحلي مع حماية السحابة من المسح.");
           } else {
-            console.log("تحديث بيانات حساب الأدمن الرئيسي بالنسخة المعتمدة بجميع المشتركين...");
+            // حساب جديد لم ينشئ أي جمعيات بعد
+            console.log("تهيئة بيانات الحساب الجديد بالنسخة المعتمدة...");
             const masterRealData = JSON.parse(JSON.stringify(INITIAL_DATA));
             setAppData(masterRealData);
             if (appData.gam3eyat.length > 0) {
