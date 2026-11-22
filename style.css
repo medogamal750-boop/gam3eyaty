@@ -3239,20 +3239,25 @@ body {
   transform: scale(1.05);
 }
 
+.member-search-box {
+  position: relative;
+}
+
 .search-results-dropdown {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 4px);
   right: 0;
   left: 0;
-  background: #0a192f;
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(13, 27, 48, 0.98);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(56, 189, 248, 0.38);
   border-radius: 10px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  max-height: 200px;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65), 0 0 15px rgba(56, 189, 248, 0.15);
+  max-height: 220px;
   overflow-y: auto;
-  z-index: 120;
+  z-index: 9999;
   display: none;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .search-result-item {
@@ -4810,18 +4815,29 @@ body,
   color: #0369a1;
 }
 
+[data-theme="light"] .search-results-dropdown,
 [data-theme="light"] .search-dropdown-menu {
-  background: #ffffff;
-  border-color: #cbd5e1;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+  color: #0f172a !important;
 }
 
 [data-theme="light"] .search-result-item {
-  color: #334155;
+  color: #1e293b !important;
+  border-bottom: 1px solid #f1f5f9 !important;
 }
 
 [data-theme="light"] .search-result-item:hover {
-  background: #f1f5f9;
+  background: #f0fdf4 !important;
+}
+
+[data-theme="light"] .search-result-item .name {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .search-result-item .phone {
+  color: #64748b !important;
 }
 
 /* صفحة البداية الرسمية (Landing Page) */

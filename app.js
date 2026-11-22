@@ -1940,8 +1940,8 @@ function getAllUniqueParticipants() {
       if (m.isVacant) return; // استبعاد الأدوار الشاغرة
       m.names.forEach((name, idx) => {
         const trimmed = (name || "").trim();
-        // استبعاد أي أسماء وهمية قديمة
-        if (!trimmed || trimmed === "(دور متاح)" || trimmed === "(دور شاغر)" || /^عضو دور \d+$/i.test(trimmed)) {
+        // استبعاد أي أسماء وهمية أو شاغرة
+        if (!trimmed || trimmed.includes("متاح") || trimmed.includes("شاغر") || /^عضو دور \d+$/i.test(trimmed)) {
           return;
         }
 
@@ -3025,6 +3025,10 @@ function openManageGamModal() {
   document.getElementById("manage-gam-title-header").textContent = gam.name;
   document.getElementById("manage-gam-name-input").value = gam.name;
   document.getElementById("manage-gam-share-input").value = gam.shareAmount;
+  const durationInput = document.getElementById("manage-gam-duration-input");
+  if (durationInput) {
+    durationInput.value = gam.members.length;
+  }
 
   renderReorderTable();
   openModal("modal-manage-gam");
@@ -3051,9 +3055,18 @@ function renderReorderTable() {
     } else {
       const names = m.names.join(" + ");
       const totalShare = m.shares.reduce((a, b) => a + b, 0);
+      let badgeHtml = "";
+      if (m.isShared) {
+        const hasVacantPartner = m.names.some(n => n.includes("شاغر") || n.includes("متاح"));
+        if (hasVacantPartner) {
+          badgeHtml = '<span class="co-member-badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border-color: rgba(245, 158, 11, 0.3);"><span>نصف سهم متاح</span></span>';
+        } else {
+          badgeHtml = '<span class="co-member-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="co-badge-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>شريكان بالسهم</span></span>';
+        }
+      }
       memberDisplay = `
         <strong>${names}</strong>
-        ${m.isShared ? '<span class="co-member-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="co-badge-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>شريكان بالسهم</span></span>' : ''}
+        ${badgeHtml}
       `;
       shareDisplay = `<strong>${totalShare.toLocaleString()}</strong>`;
     }
@@ -3074,6 +3087,139 @@ function renderReorderTable() {
     tbody.appendChild(tr);
   });
 }
+
+function addTurnToGam(gam) {
+  if (!gam) return false;
+  const lastMonth = gam.months[gam.months.length - 1];
+  let nextKey = "jan";
+  let nextName = "يناير";
+  let nextYear = new Date().getFullYear();
+
+  if (lastMonth) {
+    const rawKey = (lastMonth.key || "").toLowerCase();
+    const prefix = rawKey.split("_")[0];
+    const curIdx = ALL_MONTHS_DEF.findIndex(m => m.key === prefix);
+    const nextIdx = (curIdx >= 0) ? (curIdx + 1) % 12 : 0;
+    const nextDef = ALL_MONTHS_DEF[nextIdx];
+
+    const yearMatch = (lastMonth.name || "").match(/\b(20\d\d)\b/) || (lastMonth.key || "").match(/\b(20\d\d)\b/);
+    let curYear = yearMatch ? parseInt(yearMatch[1], 10) : new Date().getFullYear();
+    if (curIdx === 11) {
+      curYear++;
+    }
+    nextYear = curYear;
+    nextKey = `${nextDef.key}_${nextYear}`;
+    nextName = `${nextDef.name} ${nextYear}`;
+  }
+
+  const newMonthObj = { key: nextKey, name: nextName };
+  gam.months.push(newMonthObj);
+
+  const curMonthIdx = gam.months.findIndex(mo => mo.key === (gam.currentMonthKey || appState.currentMonthKey));
+
+  // إضافة الشهر الجديد لكل المشتركين الحاليين كشهر قادم (future)
+  gam.members.forEach(m => {
+    if (!m.payments[newMonthObj.key]) {
+      m.payments[newMonthObj.key] = m.isShared ? ["future", "future"] : ["future"];
+    }
+  });
+
+  // إضافة الدور الجديد كشاغر متاح للتسكين
+  const newTurnNum = gam.members.length + 1;
+  const payments = {};
+  gam.months.forEach((mo, mIdx) => {
+    if (mo.key === newMonthObj.key) {
+      payments[mo.key] = ["payout"];
+    } else if (mIdx > curMonthIdx) {
+      payments[mo.key] = ["future"];
+    } else {
+      payments[mo.key] = ["unpaid"];
+    }
+  });
+
+  const newMember = {
+    id: `slot_${Date.now()}_${newTurnNum}`,
+    turn: newTurnNum,
+    turnMonth: newMonthObj.key,
+    payoutDate: newMonthObj.name,
+    isVacant: true,
+    isShared: false,
+    names: ["(دور متاح)"],
+    shares: [gam.shareAmount],
+    phones: [""],
+    pins: [""],
+    codes: [`${newTurnNum}`],
+    payments: payments
+  };
+
+  gam.members.push(newMember);
+  gam.totalPayout = gam.members.length * gam.shareAmount;
+  return true;
+}
+
+function removeLastTurnFromGam(gam, force = false) {
+  if (!gam) return false;
+  if (gam.members.length <= 1) {
+    alert("لا يمكن تقليل عدد الأدوار عن دور واحد.");
+    return false;
+  }
+
+  const lastMember = gam.members[gam.members.length - 1];
+  const isOccupied = !lastMember.isVacant && lastMember.names[0] !== "(دور متاح)";
+
+  if (isOccupied && !force) {
+    const memberName = lastMember.names.join(" + ");
+    if (!confirm(`تنبيه: الدور الأخير (${gam.members.length}) مسكن باسم (${memberName}).\nهل أنت متأكد من حذفه نهائياً من الجمعية؟`)) {
+      return false;
+    }
+  }
+
+  const removedMonth = gam.months.pop();
+  gam.members.pop();
+
+  if (removedMonth) {
+    gam.members.forEach(m => {
+      delete m.payments[removedMonth.key];
+    });
+    if (gam.currentMonthKey === removedMonth.key) {
+      gam.currentMonthKey = gam.months[gam.months.length - 1].key;
+    }
+    if (appState.currentMonthKey === removedMonth.key) {
+      appState.currentMonthKey = gam.currentMonthKey;
+    }
+  }
+
+  gam.totalPayout = gam.members.length * gam.shareAmount;
+  return true;
+}
+
+window.addTurnToCurrentGam = function() {
+  const gam = getCurrentGam();
+  if (!gam) return;
+  if (addTurnToGam(gam)) {
+    saveData(appData);
+    const durationInput = document.getElementById("manage-gam-duration-input");
+    if (durationInput) durationInput.value = gam.members.length;
+    renderReorderTable();
+    renderMatrixTable();
+    renderAdminDashboard();
+    showToast(`تمت إضافة الدور (${gam.members.length}) بنجاح`);
+  }
+};
+
+window.removeTurnFromCurrentGam = function() {
+  const gam = getCurrentGam();
+  if (!gam) return;
+  if (removeLastTurnFromGam(gam)) {
+    saveData(appData);
+    const durationInput = document.getElementById("manage-gam-duration-input");
+    if (durationInput) durationInput.value = gam.members.length;
+    renderReorderTable();
+    renderMatrixTable();
+    renderAdminDashboard();
+    showToast(`تم حذف الدور الأخير بنجاح. عدد الأدوار الحالي (${gam.members.length})`);
+  }
+};
 
 window.moveMemberTurn = function(index, direction) {
   const gam = getCurrentGam();
@@ -3144,21 +3290,27 @@ window.openAssignTurnModal = function(turnIndex) {
     document.getElementById("search-assign-p2").value = "";
   } else if (m.isShared) {
     setAssignTurnMode("split");
-    document.getElementById("assign-p1-name").value = m.names[0] || "";
-    document.getElementById("assign-p1-phone").value = (m.phones && m.phones[0]) || "";
-    document.getElementById("assign-p1-share").value = m.shares[0] || Math.round(gam.shareAmount / 2);
-    document.getElementById("search-assign-p1").value = m.names[0] || "";
+    const name1 = (m.names[0] && !m.names[0].includes("شاغر") && !m.names[0].includes("متاح")) ? m.names[0] : "";
+    const name2 = (m.names[1] && !m.names[1].includes("شاغر") && !m.names[1].includes("متاح")) ? m.names[1] : "";
+    const phone1 = (m.phones && m.phones[0]) || "";
+    const phone2 = (m.phones && m.phones[1]) || "";
 
-    document.getElementById("assign-p2-name").value = m.names[1] || "";
-    document.getElementById("assign-p2-phone").value = (m.phones && m.phones[1]) || "";
+    document.getElementById("assign-p1-name").value = name1;
+    document.getElementById("assign-p1-phone").value = phone1;
+    document.getElementById("assign-p1-share").value = m.shares[0] || Math.round(gam.shareAmount / 2);
+    document.getElementById("search-assign-p1").value = name1;
+
+    document.getElementById("assign-p2-name").value = name2;
+    document.getElementById("assign-p2-phone").value = phone2;
     document.getElementById("assign-p2-share").value = m.shares[1] || Math.round(gam.shareAmount / 2);
-    document.getElementById("search-assign-p2").value = m.names[1] || "";
+    document.getElementById("search-assign-p2").value = name2;
   } else {
     setAssignTurnMode("full");
-    document.getElementById("assign-p1-name").value = m.names[0] || "";
+    const name1 = (m.names[0] && !m.names[0].includes("شاغر") && !m.names[0].includes("متاح")) ? m.names[0] : "";
+    document.getElementById("assign-p1-name").value = name1;
     document.getElementById("assign-p1-phone").value = (m.phones && m.phones[0]) || "";
     document.getElementById("assign-p1-share").value = m.shares[0] || gam.shareAmount;
-    document.getElementById("search-assign-p1").value = m.names[0] || "";
+    document.getElementById("search-assign-p1").value = name1;
 
     document.getElementById("assign-p2-name").value = "";
     document.getElementById("assign-p2-phone").value = "";
@@ -3189,7 +3341,7 @@ function setAssignTurnMode(mode) {
     labelP1.textContent = "بيانات الشريك الأول (نصف سهم):";
     document.getElementById("assign-p1-share").value = Math.round(baseShare / 2);
     document.getElementById("assign-p2-share").value = Math.round(baseShare / 2);
-    document.getElementById("assign-p2-name").required = true;
+    document.getElementById("assign-p2-name").required = false;
   } else {
     btnFull.className = "btn btn-primary";
     btnSplit.className = "btn btn-outline";
@@ -3472,13 +3624,24 @@ function renderWhatsAppUnpaidList() {
     if (receiverMember.isShared) {
       const p1Name = (receiverMember.names[0] || "").trim();
       const p2Name = (receiverMember.names[1] || "").trim();
-      const p1 = allParticipants.find(p => p.name.trim() === p1Name);
-      const p2 = allParticipants.find(p => p.name.trim() === p2Name);
+      const isP1Active = p1Name && !p1Name.includes("شاغر") && !p1Name.includes("متاح");
+      const isP2Active = p2Name && !p2Name.includes("شاغر") && !p2Name.includes("متاح");
 
-      const p1Info = formatTransferDetails(p1Name, p1);
-      const p2Info = formatTransferDetails(p2Name, p2);
+      const p1 = isP1Active ? allParticipants.find(p => p.name.trim() === p1Name) : null;
+      const p2 = isP2Active ? allParticipants.find(p => p.name.trim() === p2Name) : null;
 
-      transferMessageSnippet = `تفاصيل التحويل للمستحقين لهذا الشهر (شريكان):\n[1] ${p1Info.text}\n[2] ${p2Info.text}`;
+      const p1Info = isP1Active ? formatTransferDetails(p1Name, p1) : null;
+      const p2Info = isP2Active ? formatTransferDetails(p2Name, p2) : null;
+
+      if (isP1Active && isP2Active) {
+        transferMessageSnippet = `تفاصيل التحويل للمستحقين لهذا الشهر (شريكان):\n[1] ${p1Info.text}\n[2] ${p2Info.text}`;
+      } else if (isP1Active) {
+        transferMessageSnippet = `تفاصيل تحويل القسط للشريك المستحق لهذا الشهر:\n${p1Info.text}`;
+      } else if (isP2Active) {
+        transferMessageSnippet = `تفاصيل تحويل القسط للشريك المستحق لهذا الشهر:\n${p2Info.text}`;
+      } else {
+        transferMessageSnippet = "طريقة السداد: يُرجى التواصل مع مدير الجمعية لتأكيد بيانات التحويل.";
+      }
     } else {
       const pName = (receiverMember.names[0] || "").trim();
       const p = allParticipants.find(x => x.name.trim() === pName);
@@ -3501,7 +3664,7 @@ function renderWhatsAppUnpaidList() {
     const statuses = m.payments[monthKey] || [];
     statuses.forEach((st, idx) => {
       const personName = (m.names[idx] || m.names[0] || "").trim();
-      if (!personName || personName === "(دور متاح)" || personName === "(دور شاغر)" || /^عضو دور \d+$/i.test(personName)) {
+      if (!personName || personName.includes("شاغر") || personName.includes("متاح") || /^عضو دور \d+$/i.test(personName)) {
         return;
       }
 
@@ -3845,20 +4008,45 @@ function attachEventListeners() {
   const btnEditGam = document.getElementById("btn-edit-current-gam");
   if (btnEditGam) btnEditGam.onclick = openManageGamModal;
 
+  const btnAddGamTurn = document.getElementById("btn-add-gam-turn");
+  if (btnAddGamTurn) btnAddGamTurn.onclick = window.addTurnToCurrentGam;
+
+  const btnRemoveGamTurn = document.getElementById("btn-remove-gam-turn");
+  if (btnRemoveGamTurn) btnRemoveGamTurn.onclick = window.removeTurnFromCurrentGam;
+
   const btnSaveGam = document.getElementById("btn-save-gam-settings");
   if (btnSaveGam) {
     btnSaveGam.onclick = () => {
       const gam = getCurrentGam();
+      if (!gam) return;
       const newNameEl = document.getElementById("manage-gam-name-input");
       const newShareEl = document.getElementById("manage-gam-share-input");
+      const durationEl = document.getElementById("manage-gam-duration-input");
       const newName = newNameEl ? newNameEl.value.trim() : "";
       const newShare = newShareEl ? parseInt(newShareEl.value, 10) : 0;
+      const targetDuration = durationEl ? parseInt(durationEl.value, 10) : gam.members.length;
 
       if (newName) gam.name = newName;
       if (newShare > 0) {
         gam.shareAmount = newShare;
-        gam.totalPayout = gam.members.length * newShare;
       }
+
+      if (targetDuration && targetDuration > 0 && targetDuration !== gam.members.length) {
+        if (targetDuration > gam.members.length) {
+          const diff = targetDuration - gam.members.length;
+          for (let i = 0; i < diff; i++) {
+            addTurnToGam(gam);
+          }
+        } else if (targetDuration < gam.members.length) {
+          const diff = gam.members.length - targetDuration;
+          for (let i = 0; i < diff; i++) {
+            const ok = removeLastTurnFromGam(gam);
+            if (!ok) break;
+          }
+        }
+      }
+
+      gam.totalPayout = gam.members.length * gam.shareAmount;
 
       saveData(appData);
       closeModal("modal-manage-gam");
@@ -4188,20 +4376,35 @@ function attachEventListeners() {
         const p2Name = document.getElementById("assign-p2-name").value.trim();
         const p2Phone = document.getElementById("assign-p2-phone").value.trim();
         const p2Share = parseInt(document.getElementById("assign-p2-share").value, 10) || Math.round(gam.shareAmount / 2);
-        const existingP2 = allParticipants.find(p => p.name === p2Name || (p2Phone && p.phone === p2Phone));
-        const p2Pin = existingP2 ? existingP2.pin : generateRandomPin();
 
-        if (!p1Name || !p2Name) {
-          alert("يُرجى إدخال اسم الشريكين الأول والثاني.");
+        if (!p1Name && !p2Name) {
+          alert("يُرجى إدخال اسم شريك واحد على الأقل لهذا الدور.");
           return;
         }
 
+        const isP1Entered = Boolean(p1Name);
+        const isP2Entered = Boolean(p2Name);
+
+        const finalP1Name = isP1Entered ? p1Name : "شاغر (شريك متاح)";
+        const finalP1Phone = isP1Entered ? p1Phone : "";
+        const finalP1Pin = isP1Entered ? p1Pin : "";
+        const finalP1Share = p1Share;
+
+        let finalP2Pin = "";
+        if (isP2Entered) {
+          const existingP2 = allParticipants.find(p => p.name === p2Name || (p2Phone && p.phone === p2Phone));
+          finalP2Pin = existingP2 ? existingP2.pin : generateRandomPin();
+        }
+        const finalP2Name = isP2Entered ? p2Name : "شاغر (شريك متاح)";
+        const finalP2Phone = isP2Entered ? p2Phone : "";
+        const finalP2Share = p2Share;
+
         m.isVacant = false;
         m.isShared = true;
-        m.names = [p1Name, p2Name];
-        m.phones = [p1Phone, p2Phone];
-        m.pins = [p1Pin, p2Pin];
-        m.shares = [p1Share, p2Share];
+        m.names = [finalP1Name, finalP2Name];
+        m.phones = [finalP1Phone, finalP2Phone];
+        m.pins = [finalP1Pin, finalP2Pin];
+        m.shares = [finalP1Share, finalP2Share];
 
         // تهيئة المدفوعات لشريكين
         const curMonthKey = gam.currentMonthKey || (gam.months[0] && gam.months[0].key);

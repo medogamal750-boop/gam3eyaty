@@ -1213,8 +1213,8 @@
       </div>
 
       <div style="overflow-y: auto; padding-left: 0.5rem; flex: 1;">
-        <!-- تعديل اسم وقيمة السهم بتناسق كامل -->
-        <div class="form-row-symmetrical" style="margin-bottom: 1rem;">
+        <!-- تعديل اسم وقيمة السهم وعدد الأدوار بتناسق كامل -->
+        <div class="form-row-symmetrical" style="margin-bottom: 1rem; grid-template-columns: 1.4fr 1fr 1fr;">
           <div class="form-group-custom">
             <label class="form-label-custom" for="manage-gam-name-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path></svg>
@@ -1225,15 +1225,32 @@
           <div class="form-group-custom">
             <label class="form-label-custom" for="manage-gam-share-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><line x1="12" y1="6" x2="12" y2="8"></line><line x1="12" y1="16" x2="12" y2="18"></line></svg>
-              <span>مبلغ السهم الافتراضي:</span>
+              <span>مبلغ السهم:</span>
             </label>
             <input type="number" id="manage-gam-share-input" class="select-styled" style="width: 100%;">
           </div>
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="manage-gam-duration-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>عدد الأدوار (الشهور):</span>
+            </label>
+            <input type="number" id="manage-gam-duration-input" class="select-styled" style="width: 100%;" min="1" max="60">
+          </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-          <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار والمشتركين:</h4>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم لتقديم أو تأخير دور المشترك فوراً</span>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار والمشتركين:</h4>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم للترتيب، أو أضف / احذف أدوار من الجمعية</span>
+          </div>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" id="btn-add-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #059669; border-color: #059669; padding: 0.35rem 0.65rem;" title="إضافة شهر ودور جديد لنهاية الجمعية">
+              + إضافة دور جديد
+            </button>
+            <button type="button" id="btn-remove-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #dc2626; border-color: #dc2626; padding: 0.35rem 0.65rem;" title="حذف الدور الأخير من الجمعية">
+              - حذف آخر دور
+            </button>
+          </div>
         </div>
 
         <!-- جدول إعادة ترتيب الأدوار -->
@@ -1280,8 +1297,9 @@
   </div>
 
   <!-- نافذة تسكين وتعديل الدور (Smart Turn Assignment) -->
+  <!-- نافذة تسكين وتعديل الدور (Smart Turn Assignment) -->
   <div class="modal-overlay" id="modal-assign-turn">
-    <div class="modal-card" style="max-width: 530px;">
+    <div class="modal-card" style="max-width: 530px; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <div class="modal-header-info">
           <div class="modal-icon-badge modal-icon-emerald">
@@ -1299,109 +1317,111 @@
         <button type="button" class="close-btn" id="btn-close-assign-turn" title="إغلاق">&times;</button>
       </div>
 
-      <form id="form-assign-turn">
+      <form id="form-assign-turn" style="display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0;">
         <input type="hidden" id="assign-turn-index">
 
-        <!-- زر التبديل الذكي بين سهم كامل ومقسوم بنقرة واحدة -->
-        <div class="share-type-box" style="margin-bottom: 1.25rem; text-align: center;">
-          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.5rem;">
-            نوع السهم لهذا الدور:
-          </div>
-          <div style="display: flex; gap: 0.5rem; justify-content: center;">
-            <button type="button" id="btn-type-full" class="btn btn-primary" style="flex: 1; font-weight: 700;">
-              سهم كامل (مشترك واحد)
-            </button>
-            <button type="button" id="btn-type-split" class="btn btn-outline" style="flex: 1; font-weight: 700;">
-              سهم مقسوم (شريكان)
-            </button>
-          </div>
-        </div>
-
-        <!-- بيانات المشترك الأول -->
-        <div class="assign-partner-block">
-          <div style="font-weight: 700; color: var(--primary); font-size: 0.9rem; margin-bottom: 0.5rem;" id="label-partner-1">
-            بيانات المشترك (السهم الكامل):
-          </div>
-
-          <!-- البحث السريع أو القائمة المنسدلة -->
-          <div class="member-search-box" style="margin-bottom: 0.65rem;">
-            <div class="search-input-wrapper">
-              <span class="search-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </span>
-              <input type="text" id="search-assign-p1" class="select-styled" placeholder="ابحث عن مشترك سابق أو اضغط السهم..." autocomplete="off">
-              <button type="button" id="btn-dropdown-assign-p1" class="dropdown-arrow-btn" title="استعراض كافة المشتركين المسجلين">▼</button>
+        <div class="modal-scrollable-body" style="flex: 1; overflow-y: auto; overflow-x: visible; padding: 0.25rem 0.5rem 0.75rem 0.5rem;">
+          <!-- زر التبديل الذكي بين سهم كامل ومقسوم بنقرة واحدة -->
+          <div class="share-type-box" style="margin-bottom: 1.25rem; text-align: center;">
+            <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.5rem;">
+              نوع السهم لهذا الدور:
             </div>
-            <div id="dropdown-results-assign-p1" class="search-results-dropdown"></div>
+            <div style="display: flex; gap: 0.5rem; justify-content: center;">
+              <button type="button" id="btn-type-full" class="btn btn-primary" style="flex: 1; font-weight: 700;">
+                سهم كامل (مشترك واحد)
+              </button>
+              <button type="button" id="btn-type-split" class="btn btn-outline" style="flex: 1; font-weight: 700;">
+                سهم مقسوم (شريكان)
+              </button>
+            </div>
           </div>
 
-          <div class="form-row-symmetrical" style="margin-bottom: 0.5rem;">
+          <!-- بيانات المشترك الأول -->
+          <div class="assign-partner-block">
+            <div style="font-weight: 700; color: var(--primary); font-size: 0.9rem; margin-bottom: 0.5rem;" id="label-partner-1">
+              بيانات المشترك (السهم الكامل):
+            </div>
+
+            <!-- البحث السريع أو القائمة المنسدلة -->
+            <div class="member-search-box" style="margin-bottom: 0.65rem;">
+              <div class="search-input-wrapper">
+                <span class="search-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="search-assign-p1" class="select-styled" placeholder="ابحث عن مشترك سابق أو اضغط السهم..." autocomplete="off">
+                <button type="button" id="btn-dropdown-assign-p1" class="dropdown-arrow-btn" title="استعراض كافة المشتركين المسجلين">▼</button>
+              </div>
+              <div id="dropdown-results-assign-p1" class="search-results-dropdown"></div>
+            </div>
+
+            <div class="form-row-symmetrical" style="margin-bottom: 0.5rem;">
+              <div class="form-group-custom">
+                <label class="form-label-custom" for="assign-p1-name">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <span>اسم المشترك:</span>
+                </label>
+                <input type="text" id="assign-p1-name" class="select-styled" style="width: 100%;" placeholder="اسم المشترك">
+              </div>
+              <div class="form-group-custom">
+                <label class="form-label-custom" for="assign-p1-phone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                  <span>رقم الجوال:</span>
+                </label>
+                <input type="tel" id="assign-p1-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="01xxxxxxxxx">
+              </div>
+            </div>
+
             <div class="form-group-custom">
-              <label class="form-label-custom" for="assign-p1-name">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>اسم المشترك:</span>
+              <label class="form-label-custom" for="assign-p1-share">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path></svg>
+                <span>قيمة السهم الشهري:</span>
               </label>
-              <input type="text" id="assign-p1-name" class="select-styled" style="width: 100%;" placeholder="اسم المشترك" required>
+              <input type="number" id="assign-p1-share" class="select-styled" style="width: 100%;">
             </div>
+          </div>
+
+          <!-- بيانات المشترك الثاني (يظهر فقط إذا كان السهم مقسوماً) -->
+          <div id="section-partner-2" class="assign-partner-block secondary" style="display: none;">
+            <div style="font-weight: 700; color: #047857; font-size: 0.9rem; margin-bottom: 0.5rem;">
+              الشريك الثاني (النصف الثاني - اختياري):
+            </div>
+
+            <!-- البحث السريع أو القائمة المنسدلة للشريك الثاني -->
+            <div class="member-search-box" style="margin-bottom: 0.65rem;">
+              <div class="search-input-wrapper">
+                <span class="search-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="search-assign-p2" class="select-styled" placeholder="ابحث عن الشريك الثاني أو اضغط السهم..." autocomplete="off">
+                <button type="button" id="btn-dropdown-assign-p2" class="dropdown-arrow-btn" title="استعراض كافة المشتركين المسجلين">▼</button>
+              </div>
+              <div id="dropdown-results-assign-p2" class="search-results-dropdown"></div>
+            </div>
+
+            <div class="form-row-symmetrical" style="margin-bottom: 0.5rem;">
+              <div class="form-group-custom">
+                <label class="form-label-custom" for="assign-p2-name">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <span>اسم الشريك الثاني:</span>
+                </label>
+                <input type="text" id="assign-p2-name" class="select-styled" style="width: 100%;" placeholder="اسم الشريك (يمكن تركه شاغراً)">
+              </div>
+              <div class="form-group-custom">
+                <label class="form-label-custom" for="assign-p2-phone">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                  <span>رقم الجوال:</span>
+                </label>
+                <input type="tel" id="assign-p2-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="01xxxxxxxxx">
+              </div>
+            </div>
+
             <div class="form-group-custom">
-              <label class="form-label-custom" for="assign-p1-phone">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                <span>رقم الجوال:</span>
+              <label class="form-label-custom" for="assign-p2-share">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path></svg>
+                <span>قيمة السهم للشريك الثاني:</span>
               </label>
-              <input type="tel" id="assign-p1-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="01xxxxxxxxx">
+              <input type="number" id="assign-p2-share" class="select-styled" style="width: 100%;">
             </div>
-          </div>
-
-          <div class="form-group-custom">
-            <label class="form-label-custom" for="assign-p1-share">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path></svg>
-              <span>قيمة السهم الشهري:</span>
-            </label>
-            <input type="number" id="assign-p1-share" class="select-styled" style="width: 100%;" required>
-          </div>
-        </div>
-
-        <!-- بيانات المشترك الثاني (يظهر فقط إذا كان السهم مقسوماً) -->
-        <div id="section-partner-2" class="assign-partner-block secondary" style="display: none;">
-          <div style="font-weight: 700; color: #047857; font-size: 0.9rem; margin-bottom: 0.5rem;">
-            الشريك الثاني (النصف الثاني):
-          </div>
-
-          <!-- البحث السريع أو القائمة المنسدلة للشريك الثاني -->
-          <div class="member-search-box" style="margin-bottom: 0.65rem;">
-            <div class="search-input-wrapper">
-              <span class="search-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </span>
-              <input type="text" id="search-assign-p2" class="select-styled" placeholder="ابحث عن الشريك الثاني أو اضغط السهم..." autocomplete="off">
-              <button type="button" id="btn-dropdown-assign-p2" class="dropdown-arrow-btn" title="استعراض كافة المشتركين المسجلين">▼</button>
-            </div>
-            <div id="dropdown-results-assign-p2" class="search-results-dropdown"></div>
-          </div>
-
-          <div class="form-row-symmetrical" style="margin-bottom: 0.5rem;">
-            <div class="form-group-custom">
-              <label class="form-label-custom" for="assign-p2-name">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>اسم الشريك الثاني:</span>
-              </label>
-              <input type="text" id="assign-p2-name" class="select-styled" style="width: 100%;" placeholder="اسم الشريك">
-            </div>
-            <div class="form-group-custom">
-              <label class="form-label-custom" for="assign-p2-phone">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-                <span>رقم الجوال:</span>
-              </label>
-              <input type="tel" id="assign-p2-phone" class="select-styled" style="width: 100%; direction: ltr; text-align: right;" placeholder="01xxxxxxxxx">
-            </div>
-          </div>
-
-          <div class="form-group-custom">
-            <label class="form-label-custom" for="assign-p2-share">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path></svg>
-              <span>قيمة السهم للشريك الثاني:</span>
-            </label>
-            <input type="number" id="assign-p2-share" class="select-styled" style="width: 100%;">
           </div>
         </div>
 
