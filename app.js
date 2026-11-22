@@ -4010,8 +4010,53 @@ function attachEventListeners() {
       createNewGam3eya(name, startMonth, year, duration, share);
       closeModal("modal-create-gam");
       formCreateGam.reset();
+      updateCreateGamLivePreview();
     };
+
+    // ربط أحداث الإدخال لتحديث المعاينة الحية فورياً
+    ["new-gam-start-month", "new-gam-year", "new-gam-duration", "new-gam-share"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updateCreateGamLivePreview);
+        el.addEventListener("change", updateCreateGamLivePreview);
+      }
+    });
   }
+
+  // تحديث المعاينة الحية لبيانات الجمعية الجديدة
+  function updateCreateGamLivePreview() {
+    const startMonthEl = document.getElementById("new-gam-start-month");
+    const yearEl = document.getElementById("new-gam-year");
+    const durationEl = document.getElementById("new-gam-duration");
+    const shareEl = document.getElementById("new-gam-share");
+    
+    const duration = durationEl ? (parseInt(durationEl.value, 10) || 12) : 12;
+    const share = shareEl ? (parseInt(shareEl.value, 10) || 2000) : 2000;
+    const year = yearEl ? (parseInt(yearEl.value, 10) || 2027) : 2027;
+    const startMonthKey = startMonthEl ? startMonthEl.value : "jan";
+    
+    const total = duration * share;
+    const totalEl = document.getElementById("preview-gam-total");
+    const durationElPreview = document.getElementById("preview-gam-duration");
+    const endEl = document.getElementById("preview-gam-end");
+    
+    if (totalEl) totalEl.textContent = total.toLocaleString("en-US") + " ر.س";
+    if (durationElPreview) {
+      const years = (duration / 12).toFixed(1).replace(".0", "");
+      durationElPreview.textContent = duration + " شهر" + (duration >= 12 ? ` (${years} سنة)` : "");
+    }
+    if (endEl) {
+      const monthKeys = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+      const monthNamesAr = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+      let startIdx = monthKeys.indexOf(startMonthKey);
+      if (startIdx === -1) startIdx = 0;
+      const endTotalMonth = startIdx + duration - 1;
+      const endYear = year + Math.floor(endTotalMonth / 12);
+      const endMonthName = monthNamesAr[endTotalMonth % 12];
+      endEl.textContent = `${endMonthName} ${endYear}`;
+    }
+  }
+  window.updateCreateGamLivePreview = updateCreateGamLivePreview;
 
   // إضافة مشترك جديد إلى دليل المشتركين العام
   const btnDirAdd = document.getElementById("btn-dir-add-member");
@@ -5350,6 +5395,11 @@ function openModal(modalId) {
       if (tabsRow) tabsRow.style.display = "flex";
       if (formLogin) formLogin.style.display = "block";
       if (formReg) formReg.style.display = "none";
+    }
+  }
+  if (modalId === "modal-create-gam") {
+    if (typeof updateCreateGamLivePreview === "function") {
+      updateCreateGamLivePreview();
     }
   }
   const el = document.getElementById(modalId);
