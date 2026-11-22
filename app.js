@@ -2619,12 +2619,21 @@ function renderDirectoryTable(query) {
           <button class="btn btn-sm btn-outline" onclick="regenerateParticipantPin('${encodeURIComponent(p.name)}')" title="توليد كود سري جديد عشوائي" style="padding: 0.1rem 0.35rem; font-size: 0.72rem;">توليد</button>
         </div>
       </td>
-      <td>${memberGams.join("") || '<span style="color: #94a3b8; font-size: 0.82rem;">غير مسجل بأي دور حالياً</span>'}</td>
+      <td>
+        ${memberGams.length > 0
+          ? `<button type="button" class="btn-member-gams-pill" onclick="openMemberGamsModal('${encodeURIComponent(p.name)}')" title="انقر لعرض تفاصيل وأدوار الجمعيات المشترك بها (${memberGams.length})">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>${memberGams.length} ${memberGams.length === 1 ? 'جمعية' : 'جمعيات'}</span>
+            </button>`
+          : '<span style="color: #94a3b8; font-size: 0.78rem;">غير مسجل بأدوار</span>'
+        }
+      </td>
       <td style="white-space: nowrap;">
         <button class="btn btn-sm btn-gold" onclick="openDirectMemberStatement('${encodeURIComponent(p.name)}')" title="فتح وعرض كشف الحساب لهذا المشترك فوراً">كشف الحساب</button>
         <button class="btn btn-sm btn-outline" onclick="copyMagicLink('${encodeURIComponent(p.name)}', '${p.phone}')" title="نسخ الرابط المباشر لكشف الحساب">نسخ الرابط</button>
         <button class="btn btn-sm btn-success" onclick="shareCredentialsWhatsApp('${encodeURIComponent(p.name)}', '${p.phone}', '${p.pin}')" title="إرسال الرابط المباشر وبيانات الدخول عبر واتساب">واتساب</button>
         <button class="btn btn-sm btn-outline" onclick="openEditCredModal('${encodeURIComponent(p.name)}', '${p.phone || ''}', '${p.pin || ''}', '${p.payoutMethod || 'bank'}', '${encodeURIComponent(p.bankName || '')}', '${encodeURIComponent(p.iban || '')}')" title="تعديل بيانات المشترك والحساب البنكي">تعديل</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteParticipant('${encodeURIComponent(p.name)}')" title="حذف المشترك نهائياً من الدليل">حذف</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -2838,6 +2847,185 @@ window.randomizeAllPins = function() {
   saveData(appData);
   renderDirectoryTable(document.getElementById("dir-search-input") ? document.getElementById("dir-search-input").value : "");
   showToast("تم تأمين وتوليد أكواد سرية جديدة لجميع المشتركين بنجاح!");
+};
+
+window.openMemberGamsModal = function(encName) {
+  const name = decodeURIComponent(encName).trim();
+  const gamListContainer = document.getElementById("mgv-gams-list");
+  const nameEl = document.getElementById("mgv-member-name");
+  const countEl = document.getElementById("mgv-gams-count");
+  if (!gamListContainer) return;
+
+  if (nameEl) nameEl.textContent = name;
+
+  const participations = [];
+  appData.gam3eyat.forEach(g => {
+    g.members.forEach((m, mIdx) => {
+      if (m.isVacant) return;
+      const matchIdx = m.names.findIndex(n => (n || "").trim() === name);
+      if (matchIdx !== -1) {
+        const turnNum = mIdx + 1;
+        const payoutMonthName = g.months[mIdx] ? g.months[mIdx].name : (m.payoutDate || "-");
+        const myShare = (m.shares && m.shares[matchIdx]) || (g.shareAmount / (m.isShared ? 2 : 1));
+        const totalPayoutVal = g.totalPayout || (g.shareAmount * g.members.length);
+        const myPayout = m.isShared ? Math.round(totalPayoutVal / 2) : totalPayoutVal;
+        const partnerName = m.isShared ? (m.names[matchIdx === 0 ? 1 : 0] || "شاغر") : null;
+
+        participations.push({
+          gamId: g.id,
+          gamName: g.name,
+          turnNum: turnNum,
+          payoutMonthName: payoutMonthName,
+          isShared: m.isShared,
+          partnerName: partnerName,
+          share: myShare,
+          payout: myPayout
+        });
+      }
+    });
+  });
+
+  if (countEl) countEl.textContent = `(${participations.length})`;
+
+  if (participations.length === 0) {
+    gamListContainer.innerHTML = `
+      <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom: 0.65rem; opacity: 0.6;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <p style="font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--text-dark);">هذا المشترك مسجل في الدليل العام فقط.</p>
+        <p style="font-size: 0.82rem; margin-top: 0.35rem;">لم يتم تسكينه في أي جمعية قائمة حتى الآن.</p>
+      </div>
+    `;
+  } else {
+    gamListContainer.innerHTML = participations.map(p => `
+      <div class="mgv-gam-card">
+        <div class="mgv-card-header">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div class="mgv-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div>
+              <div style="font-weight: 800; font-size: 0.98rem; color: var(--text-dark);">${p.gamName}</div>
+              <div style="font-size: 0.8rem; color: #059669; font-weight: 700;">الدور ${p.turnNum} • موعد القبض: ${p.payoutMonthName}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" onclick="goToGamFromModal('${p.gamId}')" title="الانتقال إلى هذه الجمعية فوراً">
+            الانتقال للجمعية
+          </button>
+        </div>
+        <div class="mgv-card-grid">
+          <div class="mgv-grid-item">
+            <span class="lbl">نوع السهم:</span>
+            <span class="val">${p.isShared ? `نصف سهم (شريك مع: ${p.partnerName})` : 'سهم كامل (مشترك واحد)'}</span>
+          </div>
+          <div class="mgv-grid-item">
+            <span class="lbl">القسط الشهري:</span>
+            <span class="val">${formatCurrency(p.share)}</span>
+          </div>
+          <div class="mgv-grid-item">
+            <span class="lbl">مبلغ القبض:</span>
+            <span class="val" style="color: #059669; font-weight: 800;">${formatCurrency(p.payout)}</span>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  openModal("modal-member-gams-view");
+};
+
+window.goToGamFromModal = function(gamId) {
+  closeModal("modal-member-gams-view");
+  closeModal("modal-members-directory");
+  appState.currentGamId = gamId;
+  const gam = getCurrentGam();
+  if (gam && gam.months && gam.months.length > 0) {
+    appState.currentMonthKey = gam.currentMonthKey || gam.months[0].key;
+  }
+  renderGamTabs();
+  renderAdminDashboard();
+  renderMatrixTable();
+  showToast(`تم الانتقال إلى (${gam ? gam.name : ''})`);
+};
+
+window.deleteParticipant = function(encName) {
+  const name = decodeURIComponent(encName).trim();
+  if (!name) return;
+
+  // 1. فحص الجمعيات والأدوار التي يشغلها المشترك
+  const occupiedTurns = [];
+  appData.gam3eyat.forEach(g => {
+    g.members.forEach((m, mIdx) => {
+      if (m.isVacant) return;
+      const matchIdx = m.names.findIndex(n => (n || "").trim() === name);
+      if (matchIdx !== -1) {
+        occupiedTurns.push({
+          gam: g,
+          member: m,
+          turnIndex: mIdx,
+          matchIndex: matchIdx
+        });
+      }
+    });
+  });
+
+  let confirmMsg = "";
+  if (occupiedTurns.length > 0) {
+    const listStr = Array.from(new Set(occupiedTurns.map(t => `• ${t.gam.name} (الدور ${t.turnIndex + 1})`))).join("\n");
+    confirmMsg = `تنبيه هام:\nالمشترك (${name}) مسجل في (${occupiedTurns.length}) دور بالجمعيات التالية:\n${listStr}\n\nهل أنت متأكد من حذفه نهائياً؟\nسيتم إخلاء أدواره وجعلها متاحة للحجز وحذفه من الدليل بالكامل.`;
+  } else {
+    confirmMsg = `هل أنت متأكد من حذف المشترك (${name}) نهائياً من دليل المشتركين؟`;
+  }
+
+  if (!confirm(confirmMsg)) return;
+
+  // 2. إخلاء أدوار المشترك
+  occupiedTurns.forEach(({ gam, member, turnIndex, matchIndex }) => {
+    const curMonthKey = gam.currentMonthKey || (gam.months[0] && gam.months[0].key);
+    const curMonthIdx = gam.months.findIndex(mo => mo.key === curMonthKey);
+
+    if (member.isShared) {
+      const otherIdx = matchIndex === 0 ? 1 : 0;
+      const otherName = (member.names[otherIdx] || "").trim();
+      const isOtherActive = otherName && !otherName.includes("شاغر") && !otherName.includes("متاح");
+
+      if (isOtherActive) {
+        member.names[matchIndex] = "شاغر (شريك متاح)";
+        if (member.phones) member.phones[matchIndex] = "";
+        if (member.pins) member.pins[matchIndex] = "";
+      } else {
+        member.isVacant = true;
+        member.isShared = false;
+        member.names = ["(دور متاح)"];
+        member.phones = [""];
+        member.pins = [""];
+        member.shares = [gam.shareAmount];
+        gam.months.forEach((mo, mIdx) => {
+          member.payments[mo.key] = (mo.key === member.turnMonth) ? ["payout"] : [(mIdx > curMonthIdx ? "future" : "unpaid")];
+        });
+      }
+    } else {
+      member.isVacant = true;
+      member.isShared = false;
+      member.names = ["(دور متاح)"];
+      member.phones = [""];
+      member.pins = [""];
+      member.shares = [gam.shareAmount];
+      gam.months.forEach((mo, mIdx) => {
+        member.payments[mo.key] = (mo.key === member.turnMonth) ? ["payout"] : [(mIdx > curMonthIdx ? "future" : "unpaid")];
+      });
+    }
+  });
+
+  // 3. الحذف من قائمة المسجلين بالدليل العام إن وجد
+  if (appData.registeredMembers && Array.isArray(appData.registeredMembers)) {
+    appData.registeredMembers = appData.registeredMembers.filter(rm => (rm.name || "").trim() !== name);
+  }
+
+  saveData(appData);
+  renderDirectoryTable(document.getElementById("dir-search-input") ? document.getElementById("dir-search-input").value : "");
+  populateQuickMemberSelect();
+  renderReorderTable();
+  renderMatrixTable();
+  renderAdminDashboard();
+  showToast(`تم حذف المشترك (${name}) بنجاح`);
 };
 
 // ==========================================
@@ -5632,6 +5820,8 @@ function setupModalCloseButtons() {
     ["btn-close-manage-gam-2", "modal-manage-gam"],
     ["btn-close-members-directory", "modal-members-directory"],
     ["btn-close-members-directory-2", "modal-members-directory"],
+    ["btn-close-member-gams-view", "modal-member-gams-view"],
+    ["btn-close-member-gams-view-2", "modal-member-gams-view"],
     ["btn-close-edit-cred", "modal-edit-credentials"],
     ["btn-cancel-edit-cred", "modal-edit-credentials"],
     ["btn-close-archives", "modal-archives"],

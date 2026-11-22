@@ -1488,10 +1488,10 @@
             <tr>
               <th style="width: 35px;">#</th>
               <th style="text-align: right;">اسم المشترك</th>
-              <th style="width: 125px;">رقم الجوال</th>
-              <th style="width: 110px;">الكود السري</th>
-              <th>الجمعيات المشترك بها</th>
-              <th style="width: 215px;">الرابط السحري والإجراءات</th>
+              <th style="width: 120px;">رقم الجوال</th>
+              <th style="width: 105px;">الكود السري</th>
+              <th style="width: 125px;">الجمعيات المشترك بها</th>
+              <th style="width: 275px;">الرابط السحري والإجراءات</th>
             </tr>
           </thead>
           <tbody id="directory-table-body">
@@ -1502,6 +1502,40 @@
 
       <div class="modal-actions-footer" style="margin-top: 0.85rem; padding-top: 0.85rem;">
         <button type="button" class="btn-modal-action btn-modal-secondary" id="btn-close-members-directory-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>إغلاق</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة استعراض جمعيات المشترك (Popup) -->
+  <div class="modal-overlay" id="modal-member-gams-view">
+    <div class="modal-card" style="max-width: 580px; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <div class="modal-icon-badge modal-icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="modal-title-wrap">
+            <h3 class="modal-title">جمعيات المشترك: <span id="mgv-member-name" style="color: var(--primary);">--</span></h3>
+            <p class="modal-subtitle">إجمالي الجمعيات المسجل بها: <strong id="mgv-gams-count" style="color: #059669;">(0)</strong></p>
+          </div>
+        </div>
+        <button type="button" class="close-btn" id="btn-close-member-gams-view" title="إغلاق">&times;</button>
+      </div>
+
+      <div class="modal-scrollable-body" id="mgv-gams-list" style="flex: 1; overflow-y: auto; padding: 0.75rem 0.5rem;">
+        <!-- يتم تحميل بطاقات الجمعيات ديناميكياً -->
+      </div>
+
+      <div class="modal-actions-footer">
+        <button type="button" class="btn-modal-action btn-modal-secondary" id="btn-close-member-gams-view-2">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           <span>إغلاق</span>
         </button>
