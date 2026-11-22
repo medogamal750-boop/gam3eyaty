@@ -3218,6 +3218,32 @@ function openManageGamModal() {
     durationInput.value = gam.members.length;
   }
 
+  // استخراج وتعبئة شهر وسنة بداية الجمعية
+  const firstMonth = gam.months && gam.months[0];
+  let startMonthKey = "jan";
+  let startYear = new Date().getFullYear();
+
+  if (firstMonth) {
+    const rawKey = (firstMonth.key || "").toLowerCase();
+    const prefix = rawKey.split("_")[0];
+    if (ALL_MONTHS_DEF.some(m => m.key === prefix)) {
+      startMonthKey = prefix;
+    }
+    const yearMatch = (firstMonth.name || "").match(/\b(20\d\d)\b/) || (firstMonth.key || "").match(/\b(20\d\d)\b/);
+    if (yearMatch) {
+      startYear = parseInt(yearMatch[1], 10);
+    } else {
+      const gamYearMatch = (gam.name || "").match(/\b(20\d\d)\b/);
+      if (gamYearMatch) startYear = parseInt(gamYearMatch[1], 10);
+    }
+  }
+
+  const startMonthSelect = document.getElementById("manage-gam-start-month");
+  if (startMonthSelect) startMonthSelect.value = startMonthKey;
+
+  const startYearInput = document.getElementById("manage-gam-year");
+  if (startYearInput) startYearInput.value = startYear;
+
   renderReorderTable();
   openModal("modal-manage-gam");
 }
@@ -3274,6 +3300,67 @@ function renderReorderTable() {
     `;
     tbody.appendChild(tr);
   });
+}
+
+function rescheduleGamDates(gam, newStartMonthKey, newStartYear) {
+  if (!gam || !gam.months || gam.months.length === 0) return;
+
+  const startIdx = ALL_MONTHS_DEF.findIndex(m => m.key === newStartMonthKey);
+  if (startIdx === -1) return;
+
+  const oldMonths = [...gam.months];
+  const newMonths = [];
+  const duration = gam.months.length;
+
+  for (let i = 0; i < duration; i++) {
+    const monthDef = ALL_MONTHS_DEF[(startIdx + i) % 12];
+    const yearOffset = Math.floor((startIdx + i) / 12);
+    const y = newStartYear + yearOffset;
+    newMonths.push({
+      key: `${monthDef.key}_${y}`,
+      name: `${monthDef.name} ${y}`
+    });
+  }
+
+  gam.months = newMonths;
+
+  // إعادة جدولة كل دور مع الحفاظ التام على تسكينات المشتركين ومدفوعاتهم
+  gam.members.forEach((m, idx) => {
+    const newMo = newMonths[idx];
+    if (newMo) {
+      m.turn = idx + 1;
+      m.turnMonth = newMo.key;
+      m.payoutDate = newMo.name;
+    }
+
+    // ترحيل المدفوعات بمطابقة المؤشر المتسلسل
+    const newPayments = {};
+    newMonths.forEach((nMo, k) => {
+      const oldMo = oldMonths[k];
+      if (oldMo && m.payments && m.payments[oldMo.key]) {
+        if (nMo.key === m.turnMonth) {
+          newPayments[nMo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else {
+          const oldSt = Array.isArray(m.payments[oldMo.key]) ? m.payments[oldMo.key] : [m.payments[oldMo.key]];
+          const cleanedSt = oldSt.map(s => s === "payout" ? "unpaid" : s);
+          newPayments[nMo.key] = cleanedSt;
+        }
+      } else {
+        if (nMo.key === m.turnMonth) {
+          newPayments[nMo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else {
+          newPayments[nMo.key] = m.isShared ? ["future", "future"] : ["future"];
+        }
+      }
+    });
+    m.payments = newPayments;
+  });
+
+  // تحديث الشهر الحالي الذكي للجمعية
+  gam.currentMonthKey = getSmartCurrentMonthKey(gam);
+  if (appState.currentGamId === gam.id) {
+    appState.currentMonthKey = gam.currentMonthKey;
+  }
 }
 
 function addTurnToGam(gam) {
@@ -4210,9 +4297,14 @@ function attachEventListeners() {
       const newNameEl = document.getElementById("manage-gam-name-input");
       const newShareEl = document.getElementById("manage-gam-share-input");
       const durationEl = document.getElementById("manage-gam-duration-input");
+      const startMonthEl = document.getElementById("manage-gam-start-month");
+      const startYearEl = document.getElementById("manage-gam-year");
+
       const newName = newNameEl ? newNameEl.value.trim() : "";
       const newShare = newShareEl ? parseInt(newShareEl.value, 10) : 0;
       const targetDuration = durationEl ? parseInt(durationEl.value, 10) : gam.members.length;
+      const newStartMonthKey = startMonthEl ? startMonthEl.value : "";
+      const newStartYear = startYearEl ? parseInt(startYearEl.value, 10) : 0;
 
       if (newName) gam.name = newName;
       if (newShare > 0) {
@@ -4234,6 +4326,18 @@ function attachEventListeners() {
         }
       }
 
+      // فحص وإعادة جدولة شهور وسنة بداية الجمعية إذا تغيرت
+      if (newStartMonthKey && newStartYear && gam.months && gam.months.length > 0) {
+        const firstMonth = gam.months[0];
+        const currentStartPrefix = firstMonth ? (firstMonth.key || "").split("_")[0] : "";
+        const yearMatch = firstMonth ? ((firstMonth.name || "").match(/\b(20\d\d)\b/) || (firstMonth.key || "").match(/\b(20\d\d)\b/)) : null;
+        const currentStartYear = yearMatch ? parseInt(yearMatch[1], 10) : 0;
+
+        if (newStartMonthKey !== currentStartPrefix || (currentStartYear && newStartYear !== currentStartYear)) {
+          rescheduleGamDates(gam, newStartMonthKey, newStartYear);
+        }
+      }
+
       gam.totalPayout = gam.members.length * gam.shareAmount;
 
       saveData(appData);
@@ -4241,7 +4345,7 @@ function attachEventListeners() {
       renderGamTabs();
       renderAdminDashboard();
       renderMatrixTable();
-      showToast("تم حفظ إعدادات الجمعية بنجاح");
+      showToast("تم حفظ إعدادات وإعادة جدولة الجمعية بنجاح");
     };
   }
 

@@ -1214,7 +1214,7 @@
 
       <div style="overflow-y: auto; padding-left: 0.5rem; flex: 1;">
         <!-- تعديل اسم وقيمة السهم وعدد الأدوار بتناسق كامل -->
-        <div class="form-row-symmetrical" style="margin-bottom: 1rem; grid-template-columns: 1.4fr 1fr 1fr;">
+        <div class="form-row-symmetrical" style="margin-bottom: 0.85rem; grid-template-columns: 1.4fr 1fr 1fr;">
           <div class="form-group-custom">
             <label class="form-label-custom" for="manage-gam-name-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path></svg>
@@ -1236,6 +1236,41 @@
             </label>
             <input type="number" id="manage-gam-duration-input" class="select-styled" style="width: 100%;" min="1" max="60">
           </div>
+        </div>
+
+        <!-- تعديل شهر البداية وسنة البداية بدون حذف الجمعية -->
+        <div class="form-row-symmetrical" style="margin-bottom: 0.75rem;">
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="manage-gam-start-month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>شهر البداية (تاريخ أول قبض فعلي):</span>
+            </label>
+            <select id="manage-gam-start-month" class="select-styled" style="width: 100%;">
+              <option value="jan">يناير</option>
+              <option value="feb">فبراير</option>
+              <option value="mar">مارس</option>
+              <option value="apr">أبريل</option>
+              <option value="may">مايو</option>
+              <option value="jun">يونيو</option>
+              <option value="jul">يوليو</option>
+              <option value="aug">أغسطس</option>
+              <option value="sep">سبتمبر</option>
+              <option value="oct">أكتوبر</option>
+              <option value="nov">نوفمبر</option>
+              <option value="dec">ديسمبر</option>
+            </select>
+          </div>
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="manage-gam-year">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>سنة البداية:</span>
+            </label>
+            <input type="number" id="manage-gam-year" class="select-styled" style="width: 100%;" min="2020" max="2050">
+          </div>
+        </div>
+
+        <div class="form-helper-tip" style="margin-bottom: 0.85rem; padding: 0.5rem 0.75rem; font-size: 0.8rem; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; color: var(--primary);">
+          💡 <strong>إعادة جدولة ذكية:</strong> تعديل شهر أو سنة البداية سيعيد جدولة مواعيد استلام الأدوار تلقائياً مع الاحتفاظ بأسماء المشتركين وتسكيناتهم دون أي حذف!
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
