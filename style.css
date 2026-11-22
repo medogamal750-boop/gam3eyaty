@@ -3331,6 +3331,71 @@ body {
   cursor: not-allowed;
 }
 
+.btn-delete-row-turn {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.btn-delete-row-turn:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+  transform: translateY(-1px);
+}
+
+.row-add-turn-container {
+  background: rgba(56, 189, 248, 0.04);
+}
+
+.btn-add-turn-plus {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1.5px dashed rgba(16, 185, 129, 0.45);
+  color: #10b981;
+  border-radius: 10px;
+  padding: 0.6rem 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  max-width: 340px;
+}
+
+.btn-add-turn-plus:hover {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+  border-style: solid;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  transform: translateY(-1px);
+}
+
+body.light-mode .btn-add-turn-plus {
+  background: rgba(5, 150, 105, 0.1);
+  border-color: rgba(5, 150, 105, 0.4);
+  color: #059669;
+}
+
+body.light-mode .btn-add-turn-plus:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
 /* شارات تفاصيل البنك والأرشيف */
 .payout-badge {
   display: inline-flex;
@@ -5339,6 +5404,142 @@ body,
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* زر الحذف في الدليل العام */
+.btn-danger {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  transition: all 0.2s ease;
+  font-weight: 700;
+}
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.28) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(239, 68, 68, 0.55) !important;
+  transform: translateY(-1px);
+}
+[data-theme="light"] .btn-danger {
+  background: #fef2f2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+[data-theme="light"] .btn-danger:hover {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+
+/* زر عرض جمعيات المشترك في الدليل */
+.btn-member-gams-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.btn-member-gams-pill:hover {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+}
+[data-theme="light"] .btn-member-gams-pill {
+  background: #f0fdf4;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+[data-theme="light"] .btn-member-gams-pill:hover {
+  background: #dcfce7;
+  color: #065f46;
+  border-color: #34d399;
+}
+
+/* نافذة استعراض جمعيات المشترك المنبثقة */
+.mgv-gam-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  transition: all 0.2s ease;
+}
+.mgv-gam-card:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+}
+.mgv-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed rgba(226, 232, 240, 0.15);
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.mgv-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mgv-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.5rem;
+}
+.mgv-grid-item {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.mgv-grid-item .lbl {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.15rem;
+}
+.mgv-grid-item .val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+[data-theme="light"] .mgv-gam-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+[data-theme="light"] .mgv-gam-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+[data-theme="light"] .mgv-card-header {
+  border-bottom-color: #f1f5f9;
+}
+[data-theme="light"] .mgv-icon {
+  background: #f0fdf4;
+  color: #047857;
+}
+[data-theme="light"] .mgv-grid-item {
+  background: #f8fafc;
 }
 
 

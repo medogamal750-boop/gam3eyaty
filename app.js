@@ -1596,7 +1596,12 @@ function renderMatrixTable() {
 
     gam.months.forEach((m, mIdx) => {
       const isTurnMonth = (m.key === memberTurnKey);
-      let statuses = member.payments[m.key] || ["unpaid"];
+      const defMonthStatus = (mIdx > curMonthIdx ? "future" : "unpaid");
+      let statuses = member.payments[m.key];
+      if (!statuses || !statuses.length) {
+        statuses = member.isShared ? [defMonthStatus, defMonthStatus] : [defMonthStatus];
+        member.payments[m.key] = statuses;
+      }
 
       // ضمان اتساق البيانات: شهر القبض يحمل دائماً "payout"، وبقية الشهور لا تحمل "payout"
       if (isTurnMonth) {
@@ -1606,8 +1611,7 @@ function renderMatrixTable() {
           statuses = expectedPayout;
         }
       } else if (statuses.includes("payout")) {
-        const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
-        member.payments[m.key] = statuses.map(st => st === "payout" ? defSt : st);
+        member.payments[m.key] = statuses.map(st => st === "payout" ? defMonthStatus : st);
         statuses = member.payments[m.key];
       }
 
@@ -1615,9 +1619,10 @@ function renderMatrixTable() {
 
       if (member.isVacant) {
         if (isTurnMonth) {
-          cellContent = `<span class="status-badge payout payout-fixed" style="opacity: 0.8;" title="موعد استلام هذا الدور (شاغر)"><span class="badge-text">قبض</span></span>`;
+          cellContent = `<span class="status-badge payout payout-fixed" style="opacity: 0.85;" title="موعد استلام هذا الدور (شاغر)"><span class="badge-text">قبض</span></span>`;
         } else {
-          cellContent = `<span style="color: #cbd5e1; font-size: 0.85rem;">-</span>`;
+          // إظهار شارات وتنبيهات السداد (لم تستحق / متأخر / تم) بشكل سليم وتفاعلي للدور المضاف حديثاً أو الشاغر
+          cellContent = renderBadgeButton(member.id, m.key, 0, statuses[0]);
         }
       } else if (isTurnMonth) {
         // شهر القبض مثبت تلقائياً ومحمي تماماً من النقرات الخاطئة
@@ -2619,12 +2624,21 @@ function renderDirectoryTable(query) {
           <button class="btn btn-sm btn-outline" onclick="regenerateParticipantPin('${encodeURIComponent(p.name)}')" title="توليد كود سري جديد عشوائي" style="padding: 0.1rem 0.35rem; font-size: 0.72rem;">توليد</button>
         </div>
       </td>
-      <td>${memberGams.join("") || '<span style="color: #94a3b8; font-size: 0.82rem;">غير مسجل بأي دور حالياً</span>'}</td>
+      <td>
+        ${memberGams.length > 0
+          ? `<button type="button" class="btn-member-gams-pill" onclick="openMemberGamsModal('${encodeURIComponent(p.name)}')" title="انقر لعرض تفاصيل وأدوار الجمعيات المشترك بها (${memberGams.length})">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>${memberGams.length} ${memberGams.length === 1 ? 'جمعية' : 'جمعيات'}</span>
+            </button>`
+          : '<span style="color: #94a3b8; font-size: 0.78rem;">غير مسجل بأدوار</span>'
+        }
+      </td>
       <td style="white-space: nowrap;">
         <button class="btn btn-sm btn-gold" onclick="openDirectMemberStatement('${encodeURIComponent(p.name)}')" title="فتح وعرض كشف الحساب لهذا المشترك فوراً">كشف الحساب</button>
         <button class="btn btn-sm btn-outline" onclick="copyMagicLink('${encodeURIComponent(p.name)}', '${p.phone}')" title="نسخ الرابط المباشر لكشف الحساب">نسخ الرابط</button>
         <button class="btn btn-sm btn-success" onclick="shareCredentialsWhatsApp('${encodeURIComponent(p.name)}', '${p.phone}', '${p.pin}')" title="إرسال الرابط المباشر وبيانات الدخول عبر واتساب">واتساب</button>
         <button class="btn btn-sm btn-outline" onclick="openEditCredModal('${encodeURIComponent(p.name)}', '${p.phone || ''}', '${p.pin || ''}', '${p.payoutMethod || 'bank'}', '${encodeURIComponent(p.bankName || '')}', '${encodeURIComponent(p.iban || '')}')" title="تعديل بيانات المشترك والحساب البنكي">تعديل</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteParticipant('${encodeURIComponent(p.name)}')" title="حذف المشترك نهائياً من الدليل">حذف</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -2840,6 +2854,185 @@ window.randomizeAllPins = function() {
   showToast("تم تأمين وتوليد أكواد سرية جديدة لجميع المشتركين بنجاح!");
 };
 
+window.openMemberGamsModal = function(encName) {
+  const name = decodeURIComponent(encName).trim();
+  const gamListContainer = document.getElementById("mgv-gams-list");
+  const nameEl = document.getElementById("mgv-member-name");
+  const countEl = document.getElementById("mgv-gams-count");
+  if (!gamListContainer) return;
+
+  if (nameEl) nameEl.textContent = name;
+
+  const participations = [];
+  appData.gam3eyat.forEach(g => {
+    g.members.forEach((m, mIdx) => {
+      if (m.isVacant) return;
+      const matchIdx = m.names.findIndex(n => (n || "").trim() === name);
+      if (matchIdx !== -1) {
+        const turnNum = mIdx + 1;
+        const payoutMonthName = g.months[mIdx] ? g.months[mIdx].name : (m.payoutDate || "-");
+        const myShare = (m.shares && m.shares[matchIdx]) || (g.shareAmount / (m.isShared ? 2 : 1));
+        const totalPayoutVal = g.totalPayout || (g.shareAmount * g.members.length);
+        const myPayout = m.isShared ? Math.round(totalPayoutVal / 2) : totalPayoutVal;
+        const partnerName = m.isShared ? (m.names[matchIdx === 0 ? 1 : 0] || "شاغر") : null;
+
+        participations.push({
+          gamId: g.id,
+          gamName: g.name,
+          turnNum: turnNum,
+          payoutMonthName: payoutMonthName,
+          isShared: m.isShared,
+          partnerName: partnerName,
+          share: myShare,
+          payout: myPayout
+        });
+      }
+    });
+  });
+
+  if (countEl) countEl.textContent = `(${participations.length})`;
+
+  if (participations.length === 0) {
+    gamListContainer.innerHTML = `
+      <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom: 0.65rem; opacity: 0.6;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <p style="font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--text-dark);">هذا المشترك مسجل في الدليل العام فقط.</p>
+        <p style="font-size: 0.82rem; margin-top: 0.35rem;">لم يتم تسكينه في أي جمعية قائمة حتى الآن.</p>
+      </div>
+    `;
+  } else {
+    gamListContainer.innerHTML = participations.map(p => `
+      <div class="mgv-gam-card">
+        <div class="mgv-card-header">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div class="mgv-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div>
+              <div style="font-weight: 800; font-size: 0.98rem; color: var(--text-dark);">${p.gamName}</div>
+              <div style="font-size: 0.8rem; color: #059669; font-weight: 700;">الدور ${p.turnNum} • موعد القبض: ${p.payoutMonthName}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" onclick="goToGamFromModal('${p.gamId}')" title="الانتقال إلى هذه الجمعية فوراً">
+            الانتقال للجمعية
+          </button>
+        </div>
+        <div class="mgv-card-grid">
+          <div class="mgv-grid-item">
+            <span class="lbl">نوع السهم:</span>
+            <span class="val">${p.isShared ? `نصف سهم (شريك مع: ${p.partnerName})` : 'سهم كامل (مشترك واحد)'}</span>
+          </div>
+          <div class="mgv-grid-item">
+            <span class="lbl">القسط الشهري:</span>
+            <span class="val">${formatCurrency(p.share)}</span>
+          </div>
+          <div class="mgv-grid-item">
+            <span class="lbl">مبلغ القبض:</span>
+            <span class="val" style="color: #059669; font-weight: 800;">${formatCurrency(p.payout)}</span>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  openModal("modal-member-gams-view");
+};
+
+window.goToGamFromModal = function(gamId) {
+  closeModal("modal-member-gams-view");
+  closeModal("modal-members-directory");
+  appState.currentGamId = gamId;
+  const gam = getCurrentGam();
+  if (gam && gam.months && gam.months.length > 0) {
+    appState.currentMonthKey = gam.currentMonthKey || gam.months[0].key;
+  }
+  renderGamTabs();
+  renderAdminDashboard();
+  renderMatrixTable();
+  showToast(`تم الانتقال إلى (${gam ? gam.name : ''})`);
+};
+
+window.deleteParticipant = function(encName) {
+  const name = decodeURIComponent(encName).trim();
+  if (!name) return;
+
+  // 1. فحص الجمعيات والأدوار التي يشغلها المشترك
+  const occupiedTurns = [];
+  appData.gam3eyat.forEach(g => {
+    g.members.forEach((m, mIdx) => {
+      if (m.isVacant) return;
+      const matchIdx = m.names.findIndex(n => (n || "").trim() === name);
+      if (matchIdx !== -1) {
+        occupiedTurns.push({
+          gam: g,
+          member: m,
+          turnIndex: mIdx,
+          matchIndex: matchIdx
+        });
+      }
+    });
+  });
+
+  let confirmMsg = "";
+  if (occupiedTurns.length > 0) {
+    const listStr = Array.from(new Set(occupiedTurns.map(t => `• ${t.gam.name} (الدور ${t.turnIndex + 1})`))).join("\n");
+    confirmMsg = `تنبيه هام:\nالمشترك (${name}) مسجل في (${occupiedTurns.length}) دور بالجمعيات التالية:\n${listStr}\n\nهل أنت متأكد من حذفه نهائياً؟\nسيتم إخلاء أدواره وجعلها متاحة للحجز وحذفه من الدليل بالكامل.`;
+  } else {
+    confirmMsg = `هل أنت متأكد من حذف المشترك (${name}) نهائياً من دليل المشتركين؟`;
+  }
+
+  if (!confirm(confirmMsg)) return;
+
+  // 2. إخلاء أدوار المشترك
+  occupiedTurns.forEach(({ gam, member, turnIndex, matchIndex }) => {
+    const curMonthKey = gam.currentMonthKey || (gam.months[0] && gam.months[0].key);
+    const curMonthIdx = gam.months.findIndex(mo => mo.key === curMonthKey);
+
+    if (member.isShared) {
+      const otherIdx = matchIndex === 0 ? 1 : 0;
+      const otherName = (member.names[otherIdx] || "").trim();
+      const isOtherActive = otherName && !otherName.includes("شاغر") && !otherName.includes("متاح");
+
+      if (isOtherActive) {
+        member.names[matchIndex] = "شاغر (شريك متاح)";
+        if (member.phones) member.phones[matchIndex] = "";
+        if (member.pins) member.pins[matchIndex] = "";
+      } else {
+        member.isVacant = true;
+        member.isShared = false;
+        member.names = ["(دور متاح)"];
+        member.phones = [""];
+        member.pins = [""];
+        member.shares = [gam.shareAmount];
+        gam.months.forEach((mo, mIdx) => {
+          member.payments[mo.key] = (mo.key === member.turnMonth) ? ["payout"] : [(mIdx > curMonthIdx ? "future" : "unpaid")];
+        });
+      }
+    } else {
+      member.isVacant = true;
+      member.isShared = false;
+      member.names = ["(دور متاح)"];
+      member.phones = [""];
+      member.pins = [""];
+      member.shares = [gam.shareAmount];
+      gam.months.forEach((mo, mIdx) => {
+        member.payments[mo.key] = (mo.key === member.turnMonth) ? ["payout"] : [(mIdx > curMonthIdx ? "future" : "unpaid")];
+      });
+    }
+  });
+
+  // 3. الحذف من قائمة المسجلين بالدليل العام إن وجد
+  if (appData.registeredMembers && Array.isArray(appData.registeredMembers)) {
+    appData.registeredMembers = appData.registeredMembers.filter(rm => (rm.name || "").trim() !== name);
+  }
+
+  saveData(appData);
+  renderDirectoryTable(document.getElementById("dir-search-input") ? document.getElementById("dir-search-input").value : "");
+  populateQuickMemberSelect();
+  renderReorderTable();
+  renderMatrixTable();
+  renderAdminDashboard();
+  showToast(`تم حذف المشترك (${name}) بنجاح`);
+};
+
 // ==========================================
 // 8. أداة البحث عن المشتركين السابقين بالاسم والجوال مع السهم المنسدل
 // ==========================================
@@ -3030,6 +3223,32 @@ function openManageGamModal() {
     durationInput.value = gam.members.length;
   }
 
+  // استخراج وتعبئة شهر وسنة بداية الجمعية
+  const firstMonth = gam.months && gam.months[0];
+  let startMonthKey = "jan";
+  let startYear = new Date().getFullYear();
+
+  if (firstMonth) {
+    const rawKey = (firstMonth.key || "").toLowerCase();
+    const prefix = rawKey.split("_")[0];
+    if (ALL_MONTHS_DEF.some(m => m.key === prefix)) {
+      startMonthKey = prefix;
+    }
+    const yearMatch = (firstMonth.name || "").match(/\b(20\d\d)\b/) || (firstMonth.key || "").match(/\b(20\d\d)\b/);
+    if (yearMatch) {
+      startYear = parseInt(yearMatch[1], 10);
+    } else {
+      const gamYearMatch = (gam.name || "").match(/\b(20\d\d)\b/);
+      if (gamYearMatch) startYear = parseInt(gamYearMatch[1], 10);
+    }
+  }
+
+  const startMonthSelect = document.getElementById("manage-gam-start-month");
+  if (startMonthSelect) startMonthSelect.value = startMonthKey;
+
+  const startYearInput = document.getElementById("manage-gam-year");
+  if (startYearInput) startYearInput.value = startYear;
+
   renderReorderTable();
   openModal("modal-manage-gam");
 }
@@ -3083,9 +3302,96 @@ function renderReorderTable() {
       <td style="white-space: nowrap;">
         <button class="btn btn-sm btn-primary" onclick="openAssignTurnModal(${idx})" title="تسكين أو تعديل هذا الدور">تسكين / تعديل</button>
       </td>
+      <td style="text-align: center; white-space: nowrap;">
+        <button type="button" class="btn-delete-row-turn" onclick="removeSpecificTurnFromCurrentGam(${idx})" title="حذف هذا الدور (${idx + 1})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </td>
     `;
     tbody.appendChild(tr);
   });
+
+  // إضافة سطر زر إضافة دور جديد أسفل آخر سطر في الجدول
+  const addRow = document.createElement("tr");
+  addRow.className = "row-add-turn-container";
+  addRow.innerHTML = `
+    <td colspan="7" style="text-align: center; padding: 0.85rem 0.5rem; border-top: 1px dashed rgba(56, 189, 248, 0.25);">
+      <button type="button" class="btn-add-turn-plus" onclick="addTurnToCurrentGam()" title="إضافة دور جديد إلى نهاية الجمعية">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>إضافة دور جديد</span>
+      </button>
+    </td>
+  `;
+  tbody.appendChild(addRow);
+}
+
+function rescheduleGamDates(gam, newStartMonthKey, newStartYear) {
+  if (!gam || !gam.months || gam.months.length === 0) return;
+
+  const startIdx = ALL_MONTHS_DEF.findIndex(m => m.key === newStartMonthKey);
+  if (startIdx === -1) return;
+
+  const oldMonths = [...gam.months];
+  const newMonths = [];
+  const duration = gam.months.length;
+
+  for (let i = 0; i < duration; i++) {
+    const monthDef = ALL_MONTHS_DEF[(startIdx + i) % 12];
+    const yearOffset = Math.floor((startIdx + i) / 12);
+    const y = newStartYear + yearOffset;
+    newMonths.push({
+      key: `${monthDef.key}_${y}`,
+      name: `${monthDef.name} ${y}`
+    });
+  }
+
+  gam.months = newMonths;
+
+  // إعادة جدولة كل دور مع الحفاظ التام على تسكينات المشتركين ومدفوعاتهم
+  gam.members.forEach((m, idx) => {
+    const newMo = newMonths[idx];
+    if (newMo) {
+      m.turn = idx + 1;
+      m.turnMonth = newMo.key;
+      m.payoutDate = newMo.name;
+    }
+
+    // ترحيل المدفوعات بمطابقة المؤشر المتسلسل
+    const newPayments = {};
+    newMonths.forEach((nMo, k) => {
+      const oldMo = oldMonths[k];
+      if (oldMo && m.payments && m.payments[oldMo.key]) {
+        if (nMo.key === m.turnMonth) {
+          newPayments[nMo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else {
+          const oldSt = Array.isArray(m.payments[oldMo.key]) ? m.payments[oldMo.key] : [m.payments[oldMo.key]];
+          const cleanedSt = oldSt.map(s => s === "payout" ? "unpaid" : s);
+          newPayments[nMo.key] = cleanedSt;
+        }
+      } else {
+        if (nMo.key === m.turnMonth) {
+          newPayments[nMo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else {
+          newPayments[nMo.key] = m.isShared ? ["future", "future"] : ["future"];
+        }
+      }
+    });
+    m.payments = newPayments;
+  });
+
+  // تحديث الشهر الحالي الذكي للجمعية
+  gam.currentMonthKey = getSmartCurrentMonthKey(gam);
+  if (appState.currentGamId === gam.id) {
+    appState.currentMonthKey = gam.currentMonthKey;
+  }
 }
 
 function addTurnToGam(gam) {
@@ -3157,41 +3463,91 @@ function addTurnToGam(gam) {
   return true;
 }
 
-function removeLastTurnFromGam(gam, force = false) {
+function removeTurnAtIndex(gam, index, force = false) {
   if (!gam) return false;
   if (gam.members.length <= 1) {
     alert("لا يمكن تقليل عدد الأدوار عن دور واحد.");
     return false;
   }
+  if (index < 0 || index >= gam.members.length) return false;
 
-  const lastMember = gam.members[gam.members.length - 1];
-  const isOccupied = !lastMember.isVacant && lastMember.names[0] !== "(دور متاح)";
+  const targetMember = gam.members[index];
+  const isOccupied = !targetMember.isVacant && targetMember.names && targetMember.names.length > 0 && targetMember.names[0] !== "(دور متاح)";
 
   if (isOccupied && !force) {
-    const memberName = lastMember.names.join(" + ");
-    if (!confirm(`تنبيه: الدور الأخير (${gam.members.length}) مسكن باسم (${memberName}).\nهل أنت متأكد من حذفه نهائياً من الجمعية؟`)) {
+    const memberName = targetMember.names.join(" + ");
+    if (!confirm(`تنبيه: الدور رقم (${index + 1}) مسكّن باسم (${memberName}).\nهل أنت متأكد من حذفه نهائياً من الجمعية؟\nسيتم تحديث تسلسل الأدوار والمواعيد التالية تلقائياً.`)) {
       return false;
     }
   }
 
-  const removedMonth = gam.months.pop();
-  gam.members.pop();
+  // حذف العضو المحدد
+  gam.members.splice(index, 1);
 
+  // إزالة الشهر الأخير من الجمعية (لأن إجمالي مدة الجمعية تقل بمقدار شهر واحد)
+  const removedMonth = gam.months.pop();
   if (removedMonth) {
     gam.members.forEach(m => {
-      delete m.payments[removedMonth.key];
+      if (m.payments) {
+        delete m.payments[removedMonth.key];
+      }
     });
-    if (gam.currentMonthKey === removedMonth.key) {
+    if (gam.currentMonthKey === removedMonth.key && gam.months.length > 0) {
       gam.currentMonthKey = gam.months[gam.months.length - 1].key;
     }
-    if (appState.currentMonthKey === removedMonth.key) {
+    if (appState.currentMonthKey === removedMonth.key && gam.months.length > 0) {
       appState.currentMonthKey = gam.currentMonthKey;
     }
   }
 
+  // إعادة تسلسل الأدوار ومواعيد الاستلام للأعضاء المتبقين
+  const curMonthIdx = gam.months.findIndex(mo => mo.key === (gam.currentMonthKey || appState.currentMonthKey));
+
+  gam.members.forEach((m, idx) => {
+    m.turn = idx + 1;
+    if (gam.months[idx]) {
+      m.turnMonth = gam.months[idx].key;
+      m.payoutDate = gam.months[idx].name;
+
+      if (!m.payments) m.payments = {};
+      gam.months.forEach((mo, mIdx) => {
+        if (!m.payments[mo.key]) {
+          const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
+          m.payments[mo.key] = m.isShared ? [defSt, defSt] : [defSt];
+        }
+
+        if (mo.key === m.turnMonth) {
+          m.payments[mo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else if (m.payments[mo.key].includes("payout")) {
+          const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
+          m.payments[mo.key] = m.isShared ? [defSt, defSt] : [defSt];
+        }
+      });
+    }
+  });
+
   gam.totalPayout = gam.members.length * gam.shareAmount;
   return true;
 }
+
+function removeLastTurnFromGam(gam, force = false) {
+  if (!gam) return false;
+  return removeTurnAtIndex(gam, gam.members.length - 1, force);
+}
+
+window.removeSpecificTurnFromCurrentGam = function(turnIndex) {
+  const gam = getCurrentGam();
+  if (!gam) return;
+  if (removeTurnAtIndex(gam, turnIndex)) {
+    saveData(appData);
+    const durationInput = document.getElementById("manage-gam-duration-input");
+    if (durationInput) durationInput.value = gam.members.length;
+    renderReorderTable();
+    renderMatrixTable();
+    renderAdminDashboard();
+    showToast(`تم حذف الدور (${turnIndex + 1}) بنجاح. عدد الأدوار الحالي (${gam.members.length})`);
+  }
+};
 
 window.addTurnToCurrentGam = function() {
   const gam = getCurrentGam();
@@ -3210,15 +3566,7 @@ window.addTurnToCurrentGam = function() {
 window.removeTurnFromCurrentGam = function() {
   const gam = getCurrentGam();
   if (!gam) return;
-  if (removeLastTurnFromGam(gam)) {
-    saveData(appData);
-    const durationInput = document.getElementById("manage-gam-duration-input");
-    if (durationInput) durationInput.value = gam.members.length;
-    renderReorderTable();
-    renderMatrixTable();
-    renderAdminDashboard();
-    showToast(`تم حذف الدور الأخير بنجاح. عدد الأدوار الحالي (${gam.members.length})`);
-  }
+  window.removeSpecificTurnFromCurrentGam(gam.members.length - 1);
 };
 
 window.moveMemberTurn = function(index, direction) {
@@ -4022,9 +4370,14 @@ function attachEventListeners() {
       const newNameEl = document.getElementById("manage-gam-name-input");
       const newShareEl = document.getElementById("manage-gam-share-input");
       const durationEl = document.getElementById("manage-gam-duration-input");
+      const startMonthEl = document.getElementById("manage-gam-start-month");
+      const startYearEl = document.getElementById("manage-gam-year");
+
       const newName = newNameEl ? newNameEl.value.trim() : "";
       const newShare = newShareEl ? parseInt(newShareEl.value, 10) : 0;
       const targetDuration = durationEl ? parseInt(durationEl.value, 10) : gam.members.length;
+      const newStartMonthKey = startMonthEl ? startMonthEl.value : "";
+      const newStartYear = startYearEl ? parseInt(startYearEl.value, 10) : 0;
 
       if (newName) gam.name = newName;
       if (newShare > 0) {
@@ -4046,6 +4399,18 @@ function attachEventListeners() {
         }
       }
 
+      // فحص وإعادة جدولة شهور وسنة بداية الجمعية إذا تغيرت
+      if (newStartMonthKey && newStartYear && gam.months && gam.months.length > 0) {
+        const firstMonth = gam.months[0];
+        const currentStartPrefix = firstMonth ? (firstMonth.key || "").split("_")[0] : "";
+        const yearMatch = firstMonth ? ((firstMonth.name || "").match(/\b(20\d\d)\b/) || (firstMonth.key || "").match(/\b(20\d\d)\b/)) : null;
+        const currentStartYear = yearMatch ? parseInt(yearMatch[1], 10) : 0;
+
+        if (newStartMonthKey !== currentStartPrefix || (currentStartYear && newStartYear !== currentStartYear)) {
+          rescheduleGamDates(gam, newStartMonthKey, newStartYear);
+        }
+      }
+
       gam.totalPayout = gam.members.length * gam.shareAmount;
 
       saveData(appData);
@@ -4053,7 +4418,7 @@ function attachEventListeners() {
       renderGamTabs();
       renderAdminDashboard();
       renderMatrixTable();
-      showToast("تم حفظ إعدادات الجمعية بنجاح");
+      showToast("تم حفظ إعدادات وإعادة جدولة الجمعية بنجاح");
     };
   }
 
@@ -5632,6 +5997,8 @@ function setupModalCloseButtons() {
     ["btn-close-manage-gam-2", "modal-manage-gam"],
     ["btn-close-members-directory", "modal-members-directory"],
     ["btn-close-members-directory-2", "modal-members-directory"],
+    ["btn-close-member-gams-view", "modal-member-gams-view"],
+    ["btn-close-member-gams-view-2", "modal-member-gams-view"],
     ["btn-close-edit-cred", "modal-edit-credentials"],
     ["btn-cancel-edit-cred", "modal-edit-credentials"],
     ["btn-close-archives", "modal-archives"],

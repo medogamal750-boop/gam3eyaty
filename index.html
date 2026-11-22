@@ -1214,7 +1214,7 @@
 
       <div style="overflow-y: auto; padding-left: 0.5rem; flex: 1;">
         <!-- تعديل اسم وقيمة السهم وعدد الأدوار بتناسق كامل -->
-        <div class="form-row-symmetrical" style="margin-bottom: 1rem; grid-template-columns: 1.4fr 1fr 1fr;">
+        <div class="form-row-symmetrical" style="margin-bottom: 0.85rem; grid-template-columns: 1.4fr 1fr 1fr;">
           <div class="form-group-custom">
             <label class="form-label-custom" for="manage-gam-name-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path></svg>
@@ -1238,19 +1238,44 @@
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-          <div>
-            <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار والمشتركين:</h4>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم للترتيب، أو أضف / احذف أدوار من الجمعية</span>
+        <!-- تعديل شهر البداية وسنة البداية بدون حذف الجمعية -->
+        <div class="form-row-symmetrical" style="margin-bottom: 0.75rem;">
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="manage-gam-start-month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>شهر البداية (تاريخ أول قبض فعلي):</span>
+            </label>
+            <select id="manage-gam-start-month" class="select-styled" style="width: 100%;">
+              <option value="jan">يناير</option>
+              <option value="feb">فبراير</option>
+              <option value="mar">مارس</option>
+              <option value="apr">أبريل</option>
+              <option value="may">مايو</option>
+              <option value="jun">يونيو</option>
+              <option value="jul">يوليو</option>
+              <option value="aug">أغسطس</option>
+              <option value="sep">سبتمبر</option>
+              <option value="oct">أكتوبر</option>
+              <option value="nov">نوفمبر</option>
+              <option value="dec">ديسمبر</option>
+            </select>
           </div>
-          <div style="display: flex; gap: 0.4rem;">
-            <button type="button" id="btn-add-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #059669; border-color: #059669; padding: 0.35rem 0.65rem;" title="إضافة شهر ودور جديد لنهاية الجمعية">
-              + إضافة دور جديد
-            </button>
-            <button type="button" id="btn-remove-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #dc2626; border-color: #dc2626; padding: 0.35rem 0.65rem;" title="حذف الدور الأخير من الجمعية">
-              - حذف آخر دور
-            </button>
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="manage-gam-year">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>سنة البداية:</span>
+            </label>
+            <input type="number" id="manage-gam-year" class="select-styled" style="width: 100%;" min="2020" max="2050">
           </div>
+        </div>
+
+        <div class="form-helper-tip" style="margin-bottom: 0.85rem; padding: 0.5rem 0.75rem; font-size: 0.8rem; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; color: var(--primary);">
+          💡 <strong>إعادة جدولة ذكية:</strong> تعديل شهر أو سنة البداية سيعيد جدولة مواعيد استلام الأدوار تلقائياً مع الاحتفاظ بأسماء المشتركين وتسكيناتهم دون أي حذف!
+        </div>
+
+        <div style="margin-bottom: 0.6rem;">
+          <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار وإدارتها:</h4>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم لتغيير الترتيب، أو أضف أدواراً جديدة من الزر أسفل الجدول أو احذف دوراً محدداً من أيقونة الحذف في سطر الدور</span>
         </div>
 
         <!-- جدول إعادة ترتيب الأدوار -->
@@ -1262,7 +1287,8 @@
               <th style="text-align: right;">المشترك</th>
               <th style="width: 80px;">السهم</th>
               <th style="width: 80px;">تحريك</th>
-              <th style="width: 110px;">تسكين / تعديل</th>
+              <th style="width: 105px;">تسكين / تعديل</th>
+              <th style="width: 45px; text-align: center;">حذف</th>
             </tr>
           </thead>
           <tbody id="manage-gam-members-body">
@@ -1488,10 +1514,10 @@
             <tr>
               <th style="width: 35px;">#</th>
               <th style="text-align: right;">اسم المشترك</th>
-              <th style="width: 125px;">رقم الجوال</th>
-              <th style="width: 110px;">الكود السري</th>
-              <th>الجمعيات المشترك بها</th>
-              <th style="width: 215px;">الرابط السحري والإجراءات</th>
+              <th style="width: 120px;">رقم الجوال</th>
+              <th style="width: 105px;">الكود السري</th>
+              <th style="width: 125px;">الجمعيات المشترك بها</th>
+              <th style="width: 275px;">الرابط السحري والإجراءات</th>
             </tr>
           </thead>
           <tbody id="directory-table-body">
@@ -1502,6 +1528,40 @@
 
       <div class="modal-actions-footer" style="margin-top: 0.85rem; padding-top: 0.85rem;">
         <button type="button" class="btn-modal-action btn-modal-secondary" id="btn-close-members-directory-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>إغلاق</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة استعراض جمعيات المشترك (Popup) -->
+  <div class="modal-overlay" id="modal-member-gams-view">
+    <div class="modal-card" style="max-width: 580px; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <div class="modal-icon-badge modal-icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="modal-title-wrap">
+            <h3 class="modal-title">جمعيات المشترك: <span id="mgv-member-name" style="color: var(--primary);">--</span></h3>
+            <p class="modal-subtitle">إجمالي الجمعيات المسجل بها: <strong id="mgv-gams-count" style="color: #059669;">(0)</strong></p>
+          </div>
+        </div>
+        <button type="button" class="close-btn" id="btn-close-member-gams-view" title="إغلاق">&times;</button>
+      </div>
+
+      <div class="modal-scrollable-body" id="mgv-gams-list" style="flex: 1; overflow-y: auto; padding: 0.75rem 0.5rem;">
+        <!-- يتم تحميل بطاقات الجمعيات ديناميكياً -->
+      </div>
+
+      <div class="modal-actions-footer">
+        <button type="button" class="btn-modal-action btn-modal-secondary" id="btn-close-member-gams-view-2">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           <span>إغلاق</span>
         </button>
