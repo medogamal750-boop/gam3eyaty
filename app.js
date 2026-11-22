@@ -1596,7 +1596,12 @@ function renderMatrixTable() {
 
     gam.months.forEach((m, mIdx) => {
       const isTurnMonth = (m.key === memberTurnKey);
-      let statuses = member.payments[m.key] || ["unpaid"];
+      const defMonthStatus = (mIdx > curMonthIdx ? "future" : "unpaid");
+      let statuses = member.payments[m.key];
+      if (!statuses || !statuses.length) {
+        statuses = member.isShared ? [defMonthStatus, defMonthStatus] : [defMonthStatus];
+        member.payments[m.key] = statuses;
+      }
 
       // ضمان اتساق البيانات: شهر القبض يحمل دائماً "payout"، وبقية الشهور لا تحمل "payout"
       if (isTurnMonth) {
@@ -1606,8 +1611,7 @@ function renderMatrixTable() {
           statuses = expectedPayout;
         }
       } else if (statuses.includes("payout")) {
-        const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
-        member.payments[m.key] = statuses.map(st => st === "payout" ? defSt : st);
+        member.payments[m.key] = statuses.map(st => st === "payout" ? defMonthStatus : st);
         statuses = member.payments[m.key];
       }
 
@@ -1615,9 +1619,10 @@ function renderMatrixTable() {
 
       if (member.isVacant) {
         if (isTurnMonth) {
-          cellContent = `<span class="status-badge payout payout-fixed" style="opacity: 0.8;" title="موعد استلام هذا الدور (شاغر)"><span class="badge-text">قبض</span></span>`;
+          cellContent = `<span class="status-badge payout payout-fixed" style="opacity: 0.85;" title="موعد استلام هذا الدور (شاغر)"><span class="badge-text">قبض</span></span>`;
         } else {
-          cellContent = `<span style="color: #cbd5e1; font-size: 0.85rem;">-</span>`;
+          // إظهار شارات وتنبيهات السداد (لم تستحق / متأخر / تم) بشكل سليم وتفاعلي للدور المضاف حديثاً أو الشاغر
+          cellContent = renderBadgeButton(member.id, m.key, 0, statuses[0]);
         }
       } else if (isTurnMonth) {
         // شهر القبض مثبت تلقائياً ومحمي تماماً من النقرات الخاطئة
@@ -3297,9 +3302,35 @@ function renderReorderTable() {
       <td style="white-space: nowrap;">
         <button class="btn btn-sm btn-primary" onclick="openAssignTurnModal(${idx})" title="تسكين أو تعديل هذا الدور">تسكين / تعديل</button>
       </td>
+      <td style="text-align: center; white-space: nowrap;">
+        <button type="button" class="btn-delete-row-turn" onclick="removeSpecificTurnFromCurrentGam(${idx})" title="حذف هذا الدور (${idx + 1})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </td>
     `;
     tbody.appendChild(tr);
   });
+
+  // إضافة سطر زر إضافة دور جديد أسفل آخر سطر في الجدول
+  const addRow = document.createElement("tr");
+  addRow.className = "row-add-turn-container";
+  addRow.innerHTML = `
+    <td colspan="7" style="text-align: center; padding: 0.85rem 0.5rem; border-top: 1px dashed rgba(56, 189, 248, 0.25);">
+      <button type="button" class="btn-add-turn-plus" onclick="addTurnToCurrentGam()" title="إضافة دور جديد إلى نهاية الجمعية">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>إضافة دور جديد</span>
+      </button>
+    </td>
+  `;
+  tbody.appendChild(addRow);
 }
 
 function rescheduleGamDates(gam, newStartMonthKey, newStartYear) {
@@ -3432,41 +3463,91 @@ function addTurnToGam(gam) {
   return true;
 }
 
-function removeLastTurnFromGam(gam, force = false) {
+function removeTurnAtIndex(gam, index, force = false) {
   if (!gam) return false;
   if (gam.members.length <= 1) {
     alert("لا يمكن تقليل عدد الأدوار عن دور واحد.");
     return false;
   }
+  if (index < 0 || index >= gam.members.length) return false;
 
-  const lastMember = gam.members[gam.members.length - 1];
-  const isOccupied = !lastMember.isVacant && lastMember.names[0] !== "(دور متاح)";
+  const targetMember = gam.members[index];
+  const isOccupied = !targetMember.isVacant && targetMember.names && targetMember.names.length > 0 && targetMember.names[0] !== "(دور متاح)";
 
   if (isOccupied && !force) {
-    const memberName = lastMember.names.join(" + ");
-    if (!confirm(`تنبيه: الدور الأخير (${gam.members.length}) مسكن باسم (${memberName}).\nهل أنت متأكد من حذفه نهائياً من الجمعية؟`)) {
+    const memberName = targetMember.names.join(" + ");
+    if (!confirm(`تنبيه: الدور رقم (${index + 1}) مسكّن باسم (${memberName}).\nهل أنت متأكد من حذفه نهائياً من الجمعية؟\nسيتم تحديث تسلسل الأدوار والمواعيد التالية تلقائياً.`)) {
       return false;
     }
   }
 
-  const removedMonth = gam.months.pop();
-  gam.members.pop();
+  // حذف العضو المحدد
+  gam.members.splice(index, 1);
 
+  // إزالة الشهر الأخير من الجمعية (لأن إجمالي مدة الجمعية تقل بمقدار شهر واحد)
+  const removedMonth = gam.months.pop();
   if (removedMonth) {
     gam.members.forEach(m => {
-      delete m.payments[removedMonth.key];
+      if (m.payments) {
+        delete m.payments[removedMonth.key];
+      }
     });
-    if (gam.currentMonthKey === removedMonth.key) {
+    if (gam.currentMonthKey === removedMonth.key && gam.months.length > 0) {
       gam.currentMonthKey = gam.months[gam.months.length - 1].key;
     }
-    if (appState.currentMonthKey === removedMonth.key) {
+    if (appState.currentMonthKey === removedMonth.key && gam.months.length > 0) {
       appState.currentMonthKey = gam.currentMonthKey;
     }
   }
 
+  // إعادة تسلسل الأدوار ومواعيد الاستلام للأعضاء المتبقين
+  const curMonthIdx = gam.months.findIndex(mo => mo.key === (gam.currentMonthKey || appState.currentMonthKey));
+
+  gam.members.forEach((m, idx) => {
+    m.turn = idx + 1;
+    if (gam.months[idx]) {
+      m.turnMonth = gam.months[idx].key;
+      m.payoutDate = gam.months[idx].name;
+
+      if (!m.payments) m.payments = {};
+      gam.months.forEach((mo, mIdx) => {
+        if (!m.payments[mo.key]) {
+          const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
+          m.payments[mo.key] = m.isShared ? [defSt, defSt] : [defSt];
+        }
+
+        if (mo.key === m.turnMonth) {
+          m.payments[mo.key] = m.isShared ? ["payout", "payout"] : ["payout"];
+        } else if (m.payments[mo.key].includes("payout")) {
+          const defSt = (mIdx > curMonthIdx ? "future" : "unpaid");
+          m.payments[mo.key] = m.isShared ? [defSt, defSt] : [defSt];
+        }
+      });
+    }
+  });
+
   gam.totalPayout = gam.members.length * gam.shareAmount;
   return true;
 }
+
+function removeLastTurnFromGam(gam, force = false) {
+  if (!gam) return false;
+  return removeTurnAtIndex(gam, gam.members.length - 1, force);
+}
+
+window.removeSpecificTurnFromCurrentGam = function(turnIndex) {
+  const gam = getCurrentGam();
+  if (!gam) return;
+  if (removeTurnAtIndex(gam, turnIndex)) {
+    saveData(appData);
+    const durationInput = document.getElementById("manage-gam-duration-input");
+    if (durationInput) durationInput.value = gam.members.length;
+    renderReorderTable();
+    renderMatrixTable();
+    renderAdminDashboard();
+    showToast(`تم حذف الدور (${turnIndex + 1}) بنجاح. عدد الأدوار الحالي (${gam.members.length})`);
+  }
+};
 
 window.addTurnToCurrentGam = function() {
   const gam = getCurrentGam();
@@ -3485,15 +3566,7 @@ window.addTurnToCurrentGam = function() {
 window.removeTurnFromCurrentGam = function() {
   const gam = getCurrentGam();
   if (!gam) return;
-  if (removeLastTurnFromGam(gam)) {
-    saveData(appData);
-    const durationInput = document.getElementById("manage-gam-duration-input");
-    if (durationInput) durationInput.value = gam.members.length;
-    renderReorderTable();
-    renderMatrixTable();
-    renderAdminDashboard();
-    showToast(`تم حذف الدور الأخير بنجاح. عدد الأدوار الحالي (${gam.members.length})`);
-  }
+  window.removeSpecificTurnFromCurrentGam(gam.members.length - 1);
 };
 
 window.moveMemberTurn = function(index, direction) {

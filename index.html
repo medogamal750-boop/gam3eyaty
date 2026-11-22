@@ -1273,19 +1273,9 @@
           💡 <strong>إعادة جدولة ذكية:</strong> تعديل شهر أو سنة البداية سيعيد جدولة مواعيد استلام الأدوار تلقائياً مع الاحتفاظ بأسماء المشتركين وتسكيناتهم دون أي حذف!
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-          <div>
-            <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار والمشتركين:</h4>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم للترتيب، أو أضف / احذف أدوار من الجمعية</span>
-          </div>
-          <div style="display: flex; gap: 0.4rem;">
-            <button type="button" id="btn-add-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #059669; border-color: #059669; padding: 0.35rem 0.65rem;" title="إضافة شهر ودور جديد لنهاية الجمعية">
-              + إضافة دور جديد
-            </button>
-            <button type="button" id="btn-remove-gam-turn" class="btn btn-sm btn-outline" style="font-weight: 700; color: #dc2626; border-color: #dc2626; padding: 0.35rem 0.65rem;" title="حذف الدور الأخير من الجمعية">
-              - حذف آخر دور
-            </button>
-          </div>
+        <div style="margin-bottom: 0.6rem;">
+          <h4 style="font-size: 0.95rem; color: var(--primary); margin: 0; font-weight: 800;">ترتيب الأدوار وإدارتها:</h4>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">استخدم الأسهم لتغيير الترتيب، أو أضف أدواراً جديدة من الزر أسفل الجدول أو احذف دوراً محدداً من أيقونة الحذف في سطر الدور</span>
         </div>
 
         <!-- جدول إعادة ترتيب الأدوار -->
@@ -1297,7 +1287,8 @@
               <th style="text-align: right;">المشترك</th>
               <th style="width: 80px;">السهم</th>
               <th style="width: 80px;">تحريك</th>
-              <th style="width: 110px;">تسكين / تعديل</th>
+              <th style="width: 105px;">تسكين / تعديل</th>
+              <th style="width: 45px; text-align: center;">حذف</th>
             </tr>
           </thead>
           <tbody id="manage-gam-members-body">
