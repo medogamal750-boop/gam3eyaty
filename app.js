@@ -4003,8 +4003,12 @@ function renderWhatsAppUnpaidList() {
   // 2. إعداد وتوليد بطاقات المتأخرين
   let unpaidCount = 0;
   let totalUnpaidAmount = 0;
+  const monthIndex = gam.months.findIndex(m => m.key === monthKey);
+  const turnNumber = monthIndex >= 0 ? monthIndex + 1 : 1;
+  const totalTurns = gam.months.length || gam.members.length || 1;
+  const turnProgress = `${turnNumber} من ${totalTurns}`;
   const templateEl = document.getElementById("wa-message-template");
-  const msgTemplate = templateEl ? templateEl.value : "السلام عليكم {الاسم}، تذكير بسداد قسط {الجمعية} لشهر {الشهر}.";
+  const msgTemplate = templateEl ? templateEl.value : "السلام عليكم ورحمة الله وبركاته يا {الاسم}\nتذكير بقسط جمعية ({الدور}):\n\n• الجمعية: {الجمعية}\n• الشهر المستحق: {الشهر}\n• القسط المطلوب: {المبلغ} ر.س";
 
   gam.members.forEach(m => {
     if (m.isVacant) return;
@@ -4033,6 +4037,7 @@ function renderWhatsAppUnpaidList() {
         const msg = msgTemplate
           .replace(/{الاسم}/g, personName)
           .replace(/{الجمعية}/g, gam.name)
+          .replace(/{الدور}/g, turnProgress)
           .replace(/{الشهر}/g, monthObj.name)
           .replace(/{المبلغ}/g, share.toLocaleString())
           .replace(/{بيانات_التحويل}/g, transferMessageSnippet)
@@ -4912,7 +4917,7 @@ function attachEventListeners() {
     btnWaReset.onclick = () => {
       const tpl = document.getElementById("wa-message-template");
       if (tpl) {
-        tpl.value = `السلام عليكم ورحمة الله وبركاته يا {الاسم}\nنحيطكم علماً بموعد استحقاق قسط الجمعية لشهر ({الشهر}):\n\n*تفاصيل القسط:*\n• *الجمعية:* {الجمعية}\n• *المبلغ المطلوب:* {المبلغ}\n• *الشهر المستحق:* {الشهر}\n\n*بيانات التحويل للمستحق:*\n{بيانات_التحويل}\n\n*بيانات الدخول لبوابة المشتركين:*\n• *رابط الدخول:* {الرابط}\n• *رقم جوالك:* {الجوال}\n• *كود الدخول السري:* {الكود}\n\n(اضغط على الرابط أعلاه وأدخل كودك السري للاطلاع على كشف حسابك فوراً)\nتقبلوا خالص التحية والتقدير`;
+        tpl.value = `السلام عليكم ورحمة الله وبركاته يا {الاسم}\nتذكير بقسط جمعية ({الدور}):\n\n• الجمعية: {الجمعية}\n• الشهر المستحق: {الشهر}\n• القسط المطلوب: {المبلغ} ر.س\n\n{بيانات_التحويل}\n\nكشف حسابك وكود الدخول:\n{الرابط}\nكود الدخول: {الكود}\n\nجمعياتي لإدارة الجمعيات المالية`;
         renderWhatsAppUnpaidList();
         showToast("تمت استعادة النص الافتراضي وتحديث الرسائل");
       }
