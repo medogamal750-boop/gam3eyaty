@@ -5,6 +5,10 @@
 
 const FirebaseService = {
   _listeners: [],
+  _clientSessionId: "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+  _activeUnsubscribe: null,
+  _subscribedUid: null,
+  lastSyncError: null,
 
   _notifyStateChanged(user) {
     this._listeners.forEach(cb => {
@@ -370,23 +374,32 @@ const FirebaseService = {
     this._notifyStateChanged(null);
   },
 
-  // جلب بيانات جمعيات المدير من السحابة مع حماية موثوقة
+  // جلب بيانات جمعيات المدير من السحابة مع فرض القراءة من الخادم أولاً لضمان أحدث نسخة بين الأجهزة
   async getManagerData(uid) {
     if (!uid) return null;
 
     if (window.isFirebaseConfigured && window.isFirebaseConfigured()) {
+      const docRef = firebaseDb.collection("managers").doc(uid).collection("data").doc("current");
       try {
-        const fetchPromise = firebaseDb.collection("managers").doc(uid).collection("data").doc("current").get();
-        const docSnap = await Promise.race([
-          fetchPromise,
-          new Promise(r => setTimeout(() => r(null), 12000))
-        ]);
+        let docSnap = null;
+        try {
+          docSnap = await Promise.race([
+            docRef.get({ source: "server" }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("SERVER_TIMEOUT")), 12000))
+          ]);
+        } catch (serverErr) {
+          // في حال ضعف الشبكة أو عدم الاتصال، نحاول القراءة من الكاش المحلي لـ Firestore
+          docSnap = await Promise.race([
+            docRef.get(),
+            new Promise(r => setTimeout(() => r(null), 6000))
+          ]);
+        }
         if (docSnap && docSnap.exists) {
           const cloudData = docSnap.data();
-          if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
+          if (cloudData && Array.isArray(cloudData.gam3eyat)) {
             try {
               localStorage.setItem(`gam_data_mgr_${uid}`, JSON.stringify(cloudData));
-            } catch(e) {}
+            } catch (e) {}
             return cloudData;
           }
         }
@@ -396,6 +409,51 @@ const FirebaseService = {
     }
     const saved = localStorage.getItem(`gam_data_mgr_${uid}`);
     return saved ? JSON.parse(saved) : null;
+  },
+
+  // الاشتراك الفوري (Real-time Sync) لتحديث الواجهة تلقائياً عند التعديل من أي جهاز آخر
+  subscribeManagerData(uid, onRemoteUpdate) {
+    if (!uid || !window.isFirebaseConfigured || !window.isFirebaseConfigured() || typeof firebaseDb === "undefined") {
+      return null;
+    }
+    if (this._subscribedUid === uid && this._activeUnsubscribe) {
+      return this._activeUnsubscribe;
+    }
+    this.unsubscribeManagerData();
+
+    const docRef = firebaseDb.collection("managers").doc(uid).collection("data").doc("current");
+    this._subscribedUid = uid;
+    this._activeUnsubscribe = docRef.onSnapshot((docSnap) => {
+      if (!docSnap || !docSnap.exists) return;
+      // تجاهل التحديثات المحلية المعلقة التي لم تصل للسيرفر بعد
+      if (docSnap.metadata && docSnap.metadata.hasPendingWrites) return;
+      const cloudData = docSnap.data();
+      if (!cloudData || !Array.isArray(cloudData.gam3eyat)) return;
+      // تجاهل الصدى الناتج عن نفس الجلسة الحالية
+      if (cloudData._clientSessionId && cloudData._clientSessionId === this._clientSessionId) return;
+
+      try {
+        localStorage.setItem(`gam_data_mgr_${uid}`, JSON.stringify(cloudData));
+      } catch (e) {}
+
+      if (typeof onRemoteUpdate === "function") {
+        onRemoteUpdate(cloudData);
+      }
+    }, (err) => {
+      console.warn("تنبيه في المزامنة الفورية لـ Firestore:", err);
+    });
+
+    return this._activeUnsubscribe;
+  },
+
+  unsubscribeManagerData() {
+    if (this._activeUnsubscribe) {
+      try {
+        this._activeUnsubscribe();
+      } catch (e) {}
+      this._activeUnsubscribe = null;
+    }
+    this._subscribedUid = null;
   },
 
   // إعادة إرسال رابط تأكيد البريد الإلكتروني
@@ -417,9 +475,12 @@ const FirebaseService = {
   // حفظ بيانات المدير في السحابة
   async saveManagerData(uid, appDataToSave) {
     if (!uid) return false;
+    this.lastSyncError = null;
 
     // تنظيف البيانات والتأكد من عدم وجود دوال أو عناصر غير صالحة للتخزين
     const cleanData = JSON.parse(JSON.stringify(appDataToSave));
+    cleanData._clientSessionId = this._clientSessionId;
+    cleanData.clientUpdatedAt = Date.now();
 
     // الحفظ المحلي الفوري دائماً لكل مدير في مفتاحه المستقل
     try {
@@ -439,7 +500,7 @@ const FirebaseService = {
         cleanData.lastUpdated = firebase.firestore.FieldValue.serverTimestamp();
         
         const writes = [
-          firebaseDb.collection("managers").doc(uid).collection("data").doc("current").set(cleanData, { merge: true })
+          firebaseDb.collection("managers").doc(uid).collection("data").doc("current").set(cleanData)
         ];
 
         // حماية صارمة للسحابة العامة active_statement:
@@ -452,15 +513,16 @@ const FirebaseService = {
         const hasValidGams = cleanData.gam3eyat && Array.isArray(cleanData.gam3eyat) && cleanData.gam3eyat.length > 0;
 
         if (isMasterAdmin && isNotDefault && hasValidGams) {
-          writes.push(firebaseDb.collection("public_data").doc("active_statement").set(cleanData, { merge: true }));
+          writes.push(firebaseDb.collection("public_data").doc("active_statement").set(cleanData));
         }
 
         await Promise.race([
           Promise.all(writes),
-          new Promise(r => setTimeout(r, 12000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error("SYNC_TIMEOUT")), 12000))
         ]);
         return true;
       } catch (err) {
+        this.lastSyncError = err;
         console.warn("خطأ في حفظ البيانات في Firestore:", err);
         return false;
       }
@@ -506,13 +568,22 @@ const FirebaseService = {
       } catch (e) {}
     }
 
-    // في حال تعذر ذلك، نقرأ من الكشف العام المعتمد
+    // في حال تعذر ذلك، نقرأ من الكشف العام المعتمد مباشرة من السيرفر
     if (!managerData && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
       try {
-        const publicSnap = await Promise.race([
-          firebaseDb.collection("public_data").doc("active_statement").get(),
-          new Promise(r => setTimeout(() => r(null), 12000))
-        ]);
+        const pubRef = firebaseDb.collection("public_data").doc("active_statement");
+        let publicSnap = null;
+        try {
+          publicSnap = await Promise.race([
+            pubRef.get({ source: "server" }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("SERVER_TIMEOUT")), 12000))
+          ]);
+        } catch (se) {
+          publicSnap = await Promise.race([
+            pubRef.get(),
+            new Promise(r => setTimeout(() => r(null), 6000))
+          ]);
+        }
         if (publicSnap && publicSnap.exists) {
           managerData = publicSnap.data();
         }

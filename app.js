@@ -651,7 +651,19 @@ function saveData(dataToSave) {
   // 2. المزامنة السحابية الفورية في Google Cloud Firestore (فقط للمدراء المسجلين حقيقياً)
   if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
     if (activeUid !== "admin_default" || isMasterAuthed) {
-      FirebaseService.saveManagerData(activeUid, dataToSave).catch(err => {
+      FirebaseService.saveManagerData(activeUid, dataToSave).then(ok => {
+        if (ok) {
+          window.__pendingCloudSync = false;
+        } else {
+          window.__pendingCloudSync = true;
+          console.warn("لم تكتمل المزامنة السحابية للبيانات:", FirebaseService.lastSyncError);
+          if (!window.__lastSyncWarnAt || Date.now() - window.__lastSyncWarnAt > 15000) {
+            window.__lastSyncWarnAt = Date.now();
+            showToast("⚠️ تعذر رفع التعديل للسحابة حالياً — تأكد من الاتصال أو سجل الدخول بالبريد الإلكتروني");
+          }
+        }
+      }).catch(err => {
+        window.__pendingCloudSync = true;
         console.warn("خطأ في المزامنة السحابية التلقائية:", err);
       });
     }
@@ -892,7 +904,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
 
-        const publicSnap = await firebaseDb.collection("public_data").doc("active_statement").get();
+        const pubRef = firebaseDb.collection("public_data").doc("active_statement");
+        let publicSnap = null;
+        try {
+          publicSnap = await pubRef.get({ source: "server" });
+        } catch (se) {
+          publicSnap = await pubRef.get();
+        }
         if (publicSnap.exists) {
           const cData = publicSnap.data();
           if (cData && Array.isArray(cData.gam3eyat) && cData.gam3eyat.length > 0) {
@@ -6182,7 +6200,34 @@ function setupManagerCloudLifecycle() {
       renderGamTabs();
       setupMonthSelector();
       updateView();
+
+      // تفعيل المزامنة الفورية الحية (Real-time) بين جميع الأجهزة لنفس الحساب
+      if (FirebaseService.subscribeManagerData && managerUser.uid) {
+        FirebaseService.subscribeManagerData(managerUser.uid, (remoteData) => {
+          if (!remoteData || !Array.isArray(remoteData.gam3eyat)) return;
+          if (!appState.currentManager || appState.currentManager.uid !== managerUser.uid) return;
+          if (!isMasterAdmin && remoteData.gam3eyat.some(g => g.id === "gam1" || g.id === "gam2" || g.id === "gam_winter_2026")) return;
+
+          setAppData(remoteData);
+          if (appData.gam3eyat.length > 0) {
+            const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+            appState.currentGamId = activeGam.id;
+            appState.currentMonthKey = activeGam.currentMonthKey || getSmartCurrentMonthKey(activeGam);
+            syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
+          }
+          renderGamTabs();
+          setupMonthSelector();
+          updateView();
+          const dirModal = document.getElementById("modal-members-directory");
+          if (dirModal && dirModal.classList.contains("active") && typeof renderMembersDirectory === "function") {
+            renderMembersDirectory();
+          }
+        });
+      }
     } else {
+      if (FirebaseService.unsubscribeManagerData) {
+        FirebaseService.unsubscribeManagerData();
+      }
       appState.currentManager = null;
       appState.isAdminAuthenticated = false;
       if (cloudNameEl) cloudNameEl.textContent = "تسجيل دخول المدير";
@@ -6208,6 +6253,58 @@ function setupManagerCloudLifecycle() {
       updateView();
     }
   });
+
+  // تحديث تلقائي عند العودة للتبويب أو عودة الاتصال بالإنترنت لضمان ظهور أحدث البيانات بين الأجهزة
+  if (!window.__cloudVisibilityHooked) {
+    window.__cloudVisibilityHooked = true;
+    let lastRefreshAt = 0;
+
+    const syncOnResume = async () => {
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 8000) return;
+      lastRefreshAt = now;
+
+      const mgr = appState.currentManager;
+      if (!mgr || !mgr.uid || mgr.isLocalOnly || typeof FirebaseService === "undefined") return;
+
+      if (window.__pendingCloudSync) {
+        const ok = await FirebaseService.saveManagerData(mgr.uid, appData);
+        if (ok) {
+          window.__pendingCloudSync = false;
+          showToast("🟢 تمت مزامنة التعديلات المعلقة مع السحابة بنجاح");
+        }
+        return;
+      }
+
+      try {
+        const freshData = await FirebaseService.getManagerData(mgr.uid);
+        if (freshData && Array.isArray(freshData.gam3eyat)) {
+          const isMaster = (mgr.email && mgr.email.toLowerCase() === "medogamal750@gmail.com") || mgr.uid === "CbVrUQlb2pOBZrU6n70MLcG55JN2" || mgr.uid === "admin_default";
+          if (!isMaster && freshData.gam3eyat.some(g => g.id === "gam1" || g.id === "gam2" || g.id === "gam_winter_2026")) return;
+
+          const curTs = (appData && appData.clientUpdatedAt) ? Number(appData.clientUpdatedAt) : 0;
+          const remoteTs = freshData.clientUpdatedAt ? Number(freshData.clientUpdatedAt) : 0;
+          if (remoteTs > curTs || JSON.stringify(freshData.gam3eyat) !== JSON.stringify(appData.gam3eyat)) {
+            setAppData(freshData);
+            if (appData.gam3eyat.length > 0) {
+              const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
+              appState.currentGamId = activeGam.id;
+              appState.currentMonthKey = activeGam.currentMonthKey || getSmartCurrentMonthKey(activeGam);
+              syncMonthPaymentStatuses(activeGam, appState.currentMonthKey);
+            }
+            renderGamTabs();
+            setupMonthSelector();
+            updateView();
+          }
+        }
+      } catch (e) {}
+    };
+
+    document.addEventListener("visibilitychange", syncOnResume);
+    window.addEventListener("focus", syncOnResume);
+    window.addEventListener("online", syncOnResume);
+  }
 }
 
 function showToast(message) {
