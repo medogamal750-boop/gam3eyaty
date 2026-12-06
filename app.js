@@ -640,7 +640,8 @@ function saveData(dataToSave) {
   const activeEmail = (appState && appState.currentManager && appState.currentManager.email) ? appState.currentManager.email.toLowerCase() : ((curUser && curUser.email) ? curUser.email.toLowerCase() : "");
   const isMaster = activeUid === "CbVrUQlb2pOBZrU6n70MLcG55JN2" || activeEmail === "medogamal750@gmail.com";
 
-  // 1. الحفظ المحلي التلقائي المعزول والشامل
+  // 1. الحفظ المحلي التلقائي المعزول والشامل مع طابع زمني محلي
+  dataToSave.clientUpdatedAt = Date.now();
   try {
     localStorage.setItem(`gam_data_mgr_${activeUid}`, JSON.stringify(dataToSave));
     if (isMaster) {
@@ -654,16 +655,20 @@ function saveData(dataToSave) {
       FirebaseService.saveManagerData(activeUid, dataToSave).then(ok => {
         if (ok) {
           window.__pendingCloudSync = false;
+          try { localStorage.removeItem(`gam_pending_sync_${activeUid}`); } catch(e) {}
         } else {
           window.__pendingCloudSync = true;
-          console.warn("لم تكتمل المزامنة السحابية للبيانات:", FirebaseService.lastSyncError);
+          try { localStorage.setItem(`gam_pending_sync_${activeUid}`, "1"); } catch(e) {}
+          const errDetail = (FirebaseService.lastSyncError && (FirebaseService.lastSyncError.code || FirebaseService.lastSyncError.message)) || "";
+          console.warn("لم تكتمل المزامنة السحابية للبيانات:", errDetail);
           if (!window.__lastSyncWarnAt || Date.now() - window.__lastSyncWarnAt > 15000) {
             window.__lastSyncWarnAt = Date.now();
-            showToast("⚠️ تعذر رفع التعديل للسحابة حالياً — تأكد من الاتصال أو سجل الدخول بالبريد الإلكتروني");
+            showToast("⚠️ تعذر رفع التعديل للسحابة (" + (errDetail || "تحقق من الدخول بالبريد") + ")");
           }
         }
       }).catch(err => {
         window.__pendingCloudSync = true;
+        try { localStorage.setItem(`gam_pending_sync_${activeUid}`, "1"); } catch(e) {}
         console.warn("خطأ في المزامنة السحابية التلقائية:", err);
       });
     }
@@ -682,9 +687,12 @@ window.forceManualCloudSync = async function() {
     if (typeof FirebaseService !== "undefined" && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
       const ok = await FirebaseService.saveManagerData(activeUid, appData);
       if (ok) {
+        window.__pendingCloudSync = false;
+        try { localStorage.removeItem(`gam_pending_sync_${activeUid}`); } catch(e) {}
         showToast("🟢 تم حفظ وتأكيد مزامنة جميع البيانات مع السحابة بنجاح!");
       } else {
-        showToast("⚠️ تم الحفظ محلياً وجاري المزامنة مع السحابة في الخلفية.");
+        const errDetail = (FirebaseService.lastSyncError && (FirebaseService.lastSyncError.code || FirebaseService.lastSyncError.message)) || "تأكد من تسجيل الدخول بالبريد الإلكتروني";
+        showToast("⚠️ فشل الرفع للسحابة: " + errDetail);
       }
     } else {
       showToast("تم الحفظ في المتصفح المحلي بنجاح.");
@@ -6163,11 +6171,32 @@ function setupManagerCloudLifecycle() {
         } else {
           // حساب الأدمن الرئيسي (محمد العزب / medogamal750@gmail.com)
           if (cloudData && Array.isArray(cloudData.gam3eyat) && cloudData.gam3eyat.length > 0) {
-            setAppData(cloudData);
+            // حماية البيانات المحلية الأحدث التي لم تُرفع بعد من الاستبدال بنسخة سحابية أقدم
+            const hasPending = localStorage.getItem(`gam_pending_sync_${managerUser.uid}`) === "1";
+            let localCandidate = null;
             try {
-              localStorage.setItem(`gam_data_mgr_${managerUser.uid}`, JSON.stringify(cloudData));
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
-            } catch(e) {}
+              const rawLocal = localStorage.getItem(`gam_data_mgr_${managerUser.uid}`) || localStorage.getItem(STORAGE_KEY);
+              if (rawLocal) localCandidate = JSON.parse(rawLocal);
+            } catch (e) {}
+
+            const localTs = (localCandidate && localCandidate.clientUpdatedAt) ? Number(localCandidate.clientUpdatedAt) : 0;
+            const cloudTs = cloudData.clientUpdatedAt ? Number(cloudData.clientUpdatedAt) : 0;
+            const localIsNewer = hasPending && localCandidate && Array.isArray(localCandidate.gam3eyat) && localCandidate.gam3eyat.length > 0 && localTs >= cloudTs;
+
+            if (localIsNewer) {
+              setAppData(localCandidate);
+              FirebaseService.saveManagerData(managerUser.uid, localCandidate).then(ok => {
+                if (ok) {
+                  try { localStorage.removeItem(`gam_pending_sync_${managerUser.uid}`); } catch (e) {}
+                }
+              });
+            } else {
+              setAppData(cloudData);
+              try {
+                localStorage.setItem(`gam_data_mgr_${managerUser.uid}`, JSON.stringify(cloudData));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+              } catch(e) {}
+            }
             if (appData.gam3eyat.length > 0) {
               const activeGam = appData.gam3eyat.find(g => g.id === appState.currentGamId) || appData.gam3eyat[0];
               appState.currentGamId = activeGam.id;
