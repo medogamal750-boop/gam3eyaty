@@ -5540,7 +5540,11 @@ function attachEventListeners() {
         renderGamTabs();
         setupMonthSelector();
         updateView();
-        showToast(`أهلاً بك مجدداً يا ${res.user.displayName || 'المدير'}! تم تسجيل الدخول بنجاح`);
+        if (res.user && res.user.isCloudAuthMissing) {
+          showToast("⚠️ تم الدخول محلياً بالرمز فقط — للمزامنة مع السحابة والأجهزة الأخرى ادخل بكلمة مرور البريد الإلكتروني");
+        } else {
+          showToast(`أهلاً بك مجدداً يا ${res.user.displayName || 'المدير'}! تم تسجيل الدخول بنجاح`);
+        }
 
         // مزامنة أحدث بيانات الحساب السحابي في الخلفية بهدوء مع عزل تام
         (async () => {
@@ -5578,11 +5582,28 @@ function attachEventListeners() {
                 }
               } else {
                 if (mgrData && Array.isArray(mgrData.gam3eyat) && mgrData.gam3eyat.length > 0) {
-                  setAppData(mgrData);
+                  const hasPending = localStorage.getItem(`gam_pending_sync_${res.user.uid}`) === "1";
+                  let localCandidate = null;
                   try {
-                    localStorage.setItem(`gam_data_mgr_${res.user.uid}`, JSON.stringify(mgrData));
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(mgrData));
+                    const rawLocal = localStorage.getItem(`gam_data_mgr_${res.user.uid}`) || localStorage.getItem(STORAGE_KEY);
+                    if (rawLocal) localCandidate = JSON.parse(rawLocal);
                   } catch (e) {}
+                  const localTs = (localCandidate && localCandidate.clientUpdatedAt) ? Number(localCandidate.clientUpdatedAt) : 0;
+                  const cloudTs = mgrData.clientUpdatedAt ? Number(mgrData.clientUpdatedAt) : 0;
+                  if (hasPending && localCandidate && Array.isArray(localCandidate.gam3eyat) && localCandidate.gam3eyat.length > 0 && localTs >= cloudTs) {
+                    setAppData(localCandidate);
+                    FirebaseService.saveManagerData(res.user.uid, localCandidate).then(ok => {
+                      if (ok) {
+                        try { localStorage.removeItem(`gam_pending_sync_${res.user.uid}`); } catch (e) {}
+                      }
+                    });
+                  } else {
+                    setAppData(mgrData);
+                    try {
+                      localStorage.setItem(`gam_data_mgr_${res.user.uid}`, JSON.stringify(mgrData));
+                      localStorage.setItem(STORAGE_KEY, JSON.stringify(mgrData));
+                    } catch (e) {}
+                  }
                 }
               }
 

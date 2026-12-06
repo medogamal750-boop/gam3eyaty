@@ -232,7 +232,8 @@ const FirebaseService = {
             uid: "CbVrUQlb2pOBZrU6n70MLcG55JN2",
             displayName: "محمد العزب",
             email: loginEmail.includes("@") ? loginEmail : "medogamal750@gmail.com",
-            isLocalOnly: false
+            isLocalOnly: false,
+            isCloudAuthMissing: true
           };
           localStorage.setItem("gam_current_active_manager", JSON.stringify(fallbackUser));
           this._notifyStateChanged(fallbackUser);
