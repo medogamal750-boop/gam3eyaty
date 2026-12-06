@@ -5033,34 +5033,42 @@ function attachEventListeners() {
   }
 
   // تصدير واستعادة النسخة الاحتياطية (Backup Export & Import)
+  window.exportBackupJson = function() {
+    try {
+      const backupObj = {
+        version: "2.0",
+        exportedAt: new Date().toISOString(),
+        manager: appState.currentManager ? {
+          uid: appState.currentManager.uid,
+          email: appState.currentManager.email,
+          displayName: appState.currentManager.displayName
+        } : null,
+        data: appData
+      };
+      const jsonStr = JSON.stringify(backupObj, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const dlAnchor = document.createElement("a");
+      const nowStr = new Date().toISOString().slice(0, 10);
+      dlAnchor.href = blobUrl;
+      dlAnchor.download = `gam3eyaty_backup_${nowStr}.json`;
+      dlAnchor.style.display = "none";
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      setTimeout(() => {
+        dlAnchor.remove();
+        URL.revokeObjectURL(blobUrl);
+      }, 1000);
+      showToast("تم تصدير وتحميل ملف النسخة الاحتياطية بنجاح!");
+    } catch (err) {
+      console.error("خطأ في تصدير النسخة الاحتياطية:", err);
+      alert("تعذر تصدير النسخة الاحتياطية: " + err.message);
+    }
+  };
+
   const btnExportBackup = document.getElementById("btn-export-backup");
   if (btnExportBackup) {
-    btnExportBackup.onclick = () => {
-      try {
-        const backupObj = {
-          version: "2.0",
-          exportedAt: new Date().toISOString(),
-          manager: appState.currentManager ? {
-            uid: appState.currentManager.uid,
-            email: appState.currentManager.email,
-            displayName: appState.currentManager.displayName
-          } : null,
-          data: appData
-        };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
-        const dlAnchor = document.createElement("a");
-        const nowStr = new Date().toISOString().slice(0, 10);
-        dlAnchor.setAttribute("href", dataStr);
-        dlAnchor.setAttribute("download", `gam3eyaty_backup_${nowStr}.json`);
-        document.body.appendChild(dlAnchor);
-        dlAnchor.click();
-        dlAnchor.remove();
-        showToast("تم تصدير وتحميل ملف النسخة الاحتياطية بنجاح!");
-      } catch (err) {
-        console.error("خطأ في تصدير النسخة الاحتياطية:", err);
-        alert("تعذر تصدير النسخة الاحتياطية: " + err.message);
-      }
-    };
+    btnExportBackup.onclick = window.exportBackupJson;
   }
 
   const btnTriggerImport = document.getElementById("btn-trigger-import-backup");
