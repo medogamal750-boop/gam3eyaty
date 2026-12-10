@@ -200,53 +200,60 @@ function initThemeManager() {
 window.initThemeManager = initThemeManager;
 
 
+function getMonthSerial(monthObj, gam) {
+  if (!monthObj) return -1;
+  const rawKey = (monthObj.key || "").toLowerCase();
+  const prefix = rawKey.split("_")[0];
+  let mIdx = ALL_MONTHS_DEF.findIndex(m => m.key === prefix);
+  if (mIdx === -1 && monthObj.name) {
+    mIdx = ALL_MONTHS_DEF.findIndex(m => monthObj.name.includes(m.name));
+  }
+  if (mIdx === -1) return -1;
+
+  const keyYearMatch = rawKey.match(/\b(20\d\d)\b/);
+  const nameYearMatch = (monthObj.name || "").match(/\b(20\d\d)\b/);
+  const gamYearMatch = (gam && gam.name) ? gam.name.match(/\b(20\d\d)\b/) : null;
+  const year = keyYearMatch
+    ? parseInt(keyYearMatch[1], 10)
+    : (nameYearMatch ? parseInt(nameYearMatch[1], 10) : (gamYearMatch ? parseInt(gamYearMatch[1], 10) : new Date().getFullYear()));
+
+  return year * 12 + mIdx;
+}
+
+function getCalendarNowSerial() {
+  const now = new Date();
+  return now.getFullYear() * 12 + now.getMonth();
+}
+
 /**
- * دالة ذكية لتحديد الشهر الفعلي الحالي تلقائياً بناءً على تاريخ اليوم الفعلي
- * تضمن فتح النظام دائماً على الشهر الجاري (أكتوبر 2026 حالياً، ثم نوفمبر، وهكذا)
+ * دالة ذكية لتحديد الشهر الفعلي الحالي تلقائياً بناءً على تاريخ اليوم الفعلي (الشهر + السنة بدقة)
+ * تمنع الخلط بين شهر في السنة الحالية ونفس الشهر في سنة مستقبلية (مثل ديسمبر 2026 وديسمبر 2027)
  */
 function getSmartCurrentMonthKey(gam) {
   if (!gam || !Array.isArray(gam.months) || gam.months.length === 0) {
     return "oct";
   }
 
-  const now = new Date();
-  const curMonthIndex = now.getMonth(); // 0 = يناير, 9 = أكتوبر, إلخ
-  const curYear = now.getFullYear(); // e.g. 2026
-  const targetKeyPrefix = ALL_MONTHS_DEF[curMonthIndex] ? ALL_MONTHS_DEF[curMonthIndex].key : "oct";
-  const targetArabicName = ALL_MONTHS_DEF[curMonthIndex] ? ALL_MONTHS_DEF[curMonthIndex].name : "أكتوبر";
+  const nowSerial = getCalendarNowSerial();
 
-  // 1. أولاً: البحث عن شهر في الجمعية يطابق الشهر الحالي والسنة الحالية بدقة (مثل oct_2026 أو oct في جمعية 2026)
-  const exactMatch = gam.months.find(m => {
-    const k = (m.key || "").toLowerCase();
-    const n = m.name || "";
-    if (k === `${targetKeyPrefix}_${curYear}`) return true;
-    if (k === targetKeyPrefix) {
-      if (n.includes(String(curYear)) || (gam.name && gam.name.includes(String(curYear))) || !n.match(/\d{4}/)) {
-        return true;
-      }
-    }
-    if (n.includes(targetArabicName) && n.includes(String(curYear))) {
-      return true;
-    }
-    return false;
-  });
-
+  // 1. المطابقة الدقيقة للشهر والسنة الحالية
+  const exactMatch = gam.months.find(m => getMonthSerial(m, gam) === nowSerial);
   if (exactMatch) {
     return exactMatch.key;
   }
 
-  // 2. ثانياً: مطابقة اسم الشهر الحالي أو بادئة المفتاح
-  const monthMatch = gam.months.find(m => {
-    const k = (m.key || "").toLowerCase();
-    const n = m.name || "";
-    return k === targetKeyPrefix || k.startsWith(targetKeyPrefix + "_") || n.includes(targetArabicName);
-  });
-
-  if (monthMatch) {
-    return monthMatch.key;
+  // 2. إذا كانت الجمعية مستقبلية لم تبدأ بعد، نرجع أول شهر فيها دون اعتبار أي شهر مستقبلي حالياً
+  const firstSerial = getMonthSerial(gam.months[0], gam);
+  if (firstSerial > nowSerial) {
+    return gam.months[0].key;
   }
 
-  // 3. ثالثاً: إذا كانت الجمعية منتهية في الماضي أو مستقبلية لم تبدأ بعد:
+  // 3. إذا كانت الجمعية منتهية في الماضي، نرجع آخر شهر فيها
+  const lastSerial = getMonthSerial(gam.months[gam.months.length - 1], gam);
+  if (lastSerial < nowSerial) {
+    return gam.months[gam.months.length - 1].key;
+  }
+
   if (gam.currentMonthKey && gam.months.some(m => m.key === gam.currentMonthKey)) {
     return gam.currentMonthKey;
   }
@@ -255,9 +262,9 @@ function getSmartCurrentMonthKey(gam) {
 }
 
 /**
- * مزامنة حالات السداد مع الشهر المعروض الحالي
- * تحويل الشهور حتى الشهر الحالي من "future" إلى "unpaid" (متأخر)
- * مع الحفاظ التام 100% على أي حالات تم سدادها (paid) أو قبضها (payout) التي عدلها المدير يدوياً
+ * مزامنة حالات السداد مع الشهر المعروض الحالي والتقويم الحقيقي
+ * تحويل الشهور حتى الشهر المستحق من "future" إلى "unpaid" (متأخر)
+ * وإبقاء الشهور المستقبلية (بعد شهر اليوم الفعلي) في حالة "future" (لم تستحق)
  */
 function syncMonthPaymentStatuses(gam, monthKey) {
   if (!gam || !gam.months || !gam.members) return;
@@ -265,6 +272,9 @@ function syncMonthPaymentStatuses(gam, monthKey) {
   if (curMonthIdx === -1) return;
 
   gam.currentMonthKey = monthKey;
+  const nowSerial = getCalendarNowSerial();
+  const targetSerial = getMonthSerial(gam.months[curMonthIdx], gam);
+  const effectiveSerial = (targetSerial !== -1) ? Math.min(targetSerial, nowSerial) : nowSerial;
 
   gam.members.forEach(m => {
     if (m.isVacant) return;
@@ -285,16 +295,19 @@ function syncMonthPaymentStatuses(gam, monthKey) {
           return;
         }
 
+        const moSerial = getMonthSerial(mo, gam);
+        const isPastOrCurrent = (moSerial !== -1) ? (moSerial <= effectiveSerial) : (mIdx <= curMonthIdx);
+
         if (!m.payments[mo.key]) {
           const count = m.isShared ? 2 : 1;
-          m.payments[mo.key] = Array(count).fill(mIdx <= curMonthIdx ? "unpaid" : "future");
+          m.payments[mo.key] = Array(count).fill(isPastOrCurrent ? "unpaid" : "future");
         } else {
           const payArr = Array.isArray(m.payments[mo.key]) ? m.payments[mo.key] : [m.payments[mo.key]];
           m.payments[mo.key] = payArr.map(st => {
-            // الشهور حتى الشهر الحالي: أي حالة لم تستحق (future) تصبح متأخر (unpaid) تلقائياً
-            if (mIdx <= curMonthIdx && st === "future") return "unpaid";
-            // الشهور القادمة بعد الشهر الحالي: أي حالة متأخر تعود إلى لم تستحق (future)
-            if (mIdx > curMonthIdx && st === "unpaid") return "future";
+            // الشهور حتى الشهر الفعلي الحالي: أي حالة لم تستحق (future) تصبح متأخر (unpaid)
+            if (isPastOrCurrent && st === "future") return "unpaid";
+            // الشهور القادمة بعد الشهر الفعلي الحالي: أي حالة متأخر تعود إلى لم تستحق (future)
+            if (!isPastOrCurrent && st === "unpaid") return "future";
             // ما قام المدير بتحديده كـ "تم" (paid) أو "قبض" (payout) يظل كما هو تماماً دون أي تغيير
             return st;
           });
@@ -306,40 +319,25 @@ function syncMonthPaymentStatuses(gam, monthKey) {
 
 /**
  * توحيد ومزامنة كافة الجمعيات في النظام عند قيام المدير بتغيير الشهر في فلتر الشهور
- * يضمن تطبيق الشهر المختار على جميع الجمعيات (الجمعية الأولى، الجمعية الثانية، إلخ) بالتساوي
- * بحيث لا تظهر أي جمعية في حالة متأخر لشهر لم يأتِ بعد أو لم يحدده المدير
  */
 function syncAllGam3eyatToSelectedMonth(selectedMonthKey, sourceGam) {
   if (!appData || !Array.isArray(appData.gam3eyat) || appData.gam3eyat.length === 0) return;
   const currentGam = sourceGam || getCurrentGam() || appData.gam3eyat[0];
   const selectedMonthObj = currentGam && currentGam.months ? currentGam.months.find(m => m.key === selectedMonthKey) : null;
-  
-  // استخراج بادئة الشهر واسمه التأسيسي (مثل: oct / أكتوبر)
-  const baseKey = (selectedMonthKey || "").split("_")[0].toLowerCase();
-  const selectedMonthName = selectedMonthObj ? (selectedMonthObj.name || "") : "";
-  const yearMatch = selectedMonthName.match(/\d{4}/);
-  const targetYear = yearMatch ? yearMatch[0] : "2026";
+  const selectedSerial = getMonthSerial(selectedMonthObj, currentGam);
 
   appData.gam3eyat.forEach(gam => {
     if (!gam.months || gam.months.length === 0) return;
-    
-    // البحث عن الشهر المقابل في هذه الجمعية بدقة
+
     let matchedMonth = gam.months.find(m => m.key === selectedMonthKey);
-    if (!matchedMonth) {
-      matchedMonth = gam.months.find(m => {
-        const k = (m.key || "").toLowerCase();
-        const n = m.name || "";
-        if (k.split("_")[0] === baseKey && (n.includes(targetYear) || !n.match(/\d{4}/))) return true;
-        if (selectedMonthName && n.includes(selectedMonthName.split(" ")[0])) return true;
-        return false;
-      });
+    if (!matchedMonth && selectedSerial !== -1) {
+      matchedMonth = gam.months.find(m => getMonthSerial(m, gam) === selectedSerial);
     }
 
     if (matchedMonth) {
       syncMonthPaymentStatuses(gam, matchedMonth.key);
     } else {
-      // إذا كانت الجمعية لا تحتوي على هذا الشهر (مثلاً جمعية انتهت أو لم تبدأ بعد):
-      syncMonthPaymentStatuses(gam, gam.currentMonthKey || gam.months[0].key);
+      syncMonthPaymentStatuses(gam, getSmartCurrentMonthKey(gam));
     }
   });
 
@@ -348,17 +346,19 @@ function syncAllGam3eyatToSelectedMonth(selectedMonthKey, sourceGam) {
 window.syncAllGam3eyatToSelectedMonth = syncAllGam3eyatToSelectedMonth;
 
 /**
- * مزامنة كافة الجمعيات في النظام تلقائياً مع الحفاظ على الشهر الذي حدده المدير
- * بمجرد حلول الشهر الجديد تصبح الحالات "متأخر" تلقائياً ما لم يحدد المدير خلاف ذلك
+ * مزامنة كافة الجمعيات في النظام تلقائياً مع التقويم الحقيقي
  */
 function syncAllGam3eyatPaymentStatuses(data) {
   if (!data || !Array.isArray(data.gam3eyat)) return false;
   let modified = false;
+  const nowSerial = getCalendarNowSerial();
 
   data.gam3eyat.forEach(gam => {
     if (!gam.months || gam.months.length === 0) return;
-    // إذا كان للجمعية شهر حالي محدد بالفعل، نلتزم به ونحافظ عليه
-    if (gam.currentMonthKey && gam.months.some(m => m.key === gam.currentMonthKey)) {
+    const savedMo = gam.currentMonthKey ? gam.months.find(m => m.key === gam.currentMonthKey) : null;
+    const savedSerial = getMonthSerial(savedMo, gam);
+    // إذا كان الشهر المحفوظ مستقبلياً (بسبب خطأ سابق في المطابقة بدون سنة)، نعيد ضبطه فوراً للشهر الذكي الصحيح
+    if (savedMo && savedSerial !== -1 && savedSerial <= nowSerial) {
       syncMonthPaymentStatuses(gam, gam.currentMonthKey);
       return;
     }
@@ -2313,11 +2313,26 @@ function renderMemberPortfolio() {
         totalAllPayout += payoutAmount;
         totalAllObligation += totalObligation;
 
-        // فحص هل موعد الاستلام قد حان/مضى أم قادم
-        const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
-        const payoutMonthIdx = gam.months.findIndex(mo => mo.key === m.turnMonth);
-        const curMonthIdx = gam.months.findIndex(mo => mo.key === curMonthKey);
-        const isPayoutReceived = (payoutMonthIdx !== -1 && curMonthIdx !== -1 && curMonthIdx >= payoutMonthIdx);
+        // فحص هل موعد الاستلام قد حان/مضى أم قادم بناءً على الشهر والسنة الفعلية بالتقويم
+        const nowSerial = getCalendarNowSerial();
+        const payoutMonthObj = gam.months.find(mo => mo.key === m.turnMonth);
+        const payoutSerial = getMonthSerial(payoutMonthObj, gam);
+        const isPayoutReceived = (payoutSerial !== -1 && nowSerial >= payoutSerial);
+
+        // استخراج موقف الشهر الحالي الفعلي (السنة + الشهر) لهذه الجمعية بدقة
+        const curCalendarMonthObj = gam.months.find(mo => getMonthSerial(mo, gam) === nowSerial);
+        const firstSerial = gam.months.length > 0 ? getMonthSerial(gam.months[0], gam) : -1;
+        const lastSerial = gam.months.length > 0 ? getMonthSerial(gam.months[gam.months.length - 1], gam) : -1;
+        let calendarMonthStatus = "not_started";
+        if (curCalendarMonthObj) {
+          const curStatuses = m.payments[curCalendarMonthObj.key] || ["unpaid"];
+          calendarMonthStatus = curStatuses[matchIndex] || "unpaid";
+        } else if (lastSerial !== -1 && nowSerial > lastSerial) {
+          const hasAnyUnpaid = gam.months.some(mo => ((m.payments[mo.key] || [])[matchIndex] === "unpaid"));
+          calendarMonthStatus = hasAnyUnpaid ? "unpaid" : "ended_paid";
+        } else if (firstSerial !== -1 && nowSerial < firstSerial) {
+          calendarMonthStatus = "not_started";
+        }
 
         memberGamEntries.push({
           gam: gam,
@@ -2332,7 +2347,8 @@ function renderMemberPortfolio() {
           paidMonthsCount: paidMonthsCount,
           remainingMonthsCount: remainingMonthsCount,
           totalMonthsCount: totalMonths,
-          isPayoutReceived: isPayoutReceived
+          isPayoutReceived: isPayoutReceived,
+          calendarMonthStatus: calendarMonthStatus
         });
       }
     });
@@ -2354,12 +2370,8 @@ function renderMemberPortfolio() {
 
   memberGamEntries.forEach(entry => {
     const gam = entry.gam;
-    const m = entry.memberRecord;
-    const subIdx = entry.subIndex;
     const myShare = entry.myShare;
-    const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
-    const curStatuses = m.payments[curMonthKey] || ["unpaid"];
-    const st = curStatuses[subIdx] || "unpaid";
+    const st = entry.calendarMonthStatus;
 
     if (st === "unpaid") {
       curMonthDueAmount += myShare;
@@ -2368,7 +2380,7 @@ function renderMemberPortfolio() {
         amount: myShare,
         type: entry.partnerName ? `نصف سهم (مع ${entry.partnerName})` : "سهم كامل"
       });
-    } else if (st === "paid") {
+    } else if (st === "paid" || st === "ended_paid") {
       curMonthPaidCount++;
     } else if (st === "payout") {
       curMonthPayoutCount++;
@@ -2435,17 +2447,19 @@ function renderMemberPortfolio() {
     const payoutMonthObj = gam.months.find(mo => mo.key === m.turnMonth);
     const payoutName = payoutMonthObj ? payoutMonthObj.name : m.payoutDate;
 
-    const curMonthKey = gam.currentMonthKey || getSmartCurrentMonthKey(gam);
-    const curStatuses = m.payments[curMonthKey] || ["unpaid"];
-    const curSt = curStatuses[subIdx] || "unpaid";
+    const curSt = entry.calendarMonthStatus;
 
     let curStBadge = "";
     if (curSt === "payout") {
       curStBadge = `<span class="statement-status-badge payout">شهر القبض</span>`;
     } else if (curSt === "paid") {
       curStBadge = `<span class="statement-status-badge paid">مسدد</span>`;
+    } else if (curSt === "ended_paid") {
+      curStBadge = `<span class="statement-status-badge paid">منتهية (مسددة)</span>`;
+    } else if (curSt === "not_started") {
+      curStBadge = `<span class="statement-status-badge future">لم تبدأ بعد</span>`;
     } else if (curSt === "future") {
-      curStBadge = `<span class="statement-status-badge future">لم يستحق</span>`;
+      curStBadge = `<span class="statement-status-badge future">لم تستحق</span>`;
     } else {
       curStBadge = `<span class="statement-status-badge unpaid">متأخر (${formatCurrency(entry.myShare)})</span>`;
     }
