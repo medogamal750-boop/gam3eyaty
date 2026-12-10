@@ -2291,6 +2291,7 @@ function renderMemberPortfolio() {
         const totalPayoutVal = gam.totalPayout || (gam.shareAmount * ((gam.members && gam.members.length) || totalMonths || 1)) || 0;
         const payoutAmount = isShared ? (totalPayoutVal / 2) : totalPayoutVal;
 
+        const nowSerial = getCalendarNowSerial();
         let gamPaid = 0;
         let paidMonthsCount = 0;
         let remainingMonthsCount = 0;
@@ -2298,7 +2299,10 @@ function renderMemberPortfolio() {
         gam.months.forEach(month => {
           const statuses = m.payments[month.key] || [];
           const mySt = statuses[matchIndex];
-          if (mySt === "paid" || mySt === "payout") {
+          const moSerial = getMonthSerial(month, gam);
+          // شهر القبض (payout) لا يُحتسب ضمن المدفوع/الإنجاز إلا إذا كان موعده قد حان أو مضى، وليس في المستقبل
+          const isCountedAsPaid = (mySt === "paid") || (mySt === "payout" && moSerial !== -1 && moSerial <= nowSerial);
+          if (isCountedAsPaid) {
             gamPaid += myShare;
             paidMonthsCount++;
           } else {
@@ -2314,7 +2318,6 @@ function renderMemberPortfolio() {
         totalAllObligation += totalObligation;
 
         // فحص هل موعد الاستلام قد حان/مضى أم قادم بناءً على الشهر والسنة الفعلية بالتقويم
-        const nowSerial = getCalendarNowSerial();
         const payoutMonthObj = gam.months.find(mo => mo.key === m.turnMonth);
         const payoutSerial = getMonthSerial(payoutMonthObj, gam);
         const isPayoutReceived = (payoutSerial !== -1 && nowSerial >= payoutSerial);
